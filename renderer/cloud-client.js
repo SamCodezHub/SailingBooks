@@ -41,7 +41,7 @@
      dropping them would leave someone wondering whether they missed something. */
   const PLANS = [
     {
-      id: 'free', name: 'Free', tagline: 'A private shelf, just for you', available: true,
+      id: 'free', name: 'Library', tagline: 'A private shelf, just for you', available: true,
       storage: '1 GB of cloud storage', seats: '1 person signed in at a time',
       signupLine: 'Start with 1 GB of private online book storage.',
       features: ['Every book format: EPUB, PDF, audiobook', 'Read on your desktop and phone',
@@ -305,11 +305,11 @@
       : 'Your local books stay on this computer.';
   }
   function showAuthMode(signup) {
-    isSignup = !!signup;
+    isSignup = false;
     paintAuthHeading();
     $('#cloudPassword').autocomplete = isSignup ? 'new-password' : 'current-password';
     $('#cloudAuthSubmit').textContent = isSignup ? 'Create account' : 'Sign in';
-    $('#cloudAuthToggle').textContent = isSignup ? 'Already have an account? Sign in' : 'New here? Create an account';
+    $('#cloudAuthToggle').textContent = 'Create an account on sailingbooks.vercel.app';
     setMessage('#cloudAuthError', '');
     // Creating an account is deliberately ordinary: a name, a password, and then
     // an email to confirm. The plan is chosen after that, once the address is
@@ -362,7 +362,7 @@
       if (!response.ok) return null;
       const me = await response.json().catch(() => null);
       const plan = me && me.user_metadata && me.user_metadata.plan;
-      return planAvailable(plan) ? plan : null;
+      return planAvailable(plan) ? plan : 'free';
     } catch { return null; }
   }
   async function saveAccountPlan(token, planId) {
@@ -445,6 +445,7 @@
   // say so. The server may report one too; that always wins.
   function accountPlanId() {
     if (account && account.plan && PLAN_IDS.includes(account.plan)) return account.plan;
+    if (account?.user) return 'free';
     // The plan just chosen this minute. Waiting for the server to echo it back
     // left the badge empty in the corner for as long as it took to load.
     if (PLAN_IDS.includes(currentPlan)) return currentPlan;
@@ -468,11 +469,7 @@
     submit.disabled = true;
     setMessage('#cloudAuthError', 'Connecting…');
     try {
-const data = isSignup
-      // Sign-up asks for an address and a password and nothing else: no plan
-      // question here, because the address has not been confirmed yet.
-      ? await authCall('signup', { email, password })
-        : await authCall('token?grant_type=password', { email, password });
+      const data = await authCall('token?grant_type=password', { email, password });
       if (!data.access_token) {
         // The address is not confirmed yet, so the account is not finished. Go
         // back to the sign-in form and say plainly what is being waited for,
@@ -726,7 +723,11 @@ async function downloadBook(book) {
       $('#navOnlineLibrary').onclick = () => { if (session) setPage('online'); else setPage('landing'); };
     }
     $('#btnAccount').onclick = () => { setPage(session ? 'online' : 'landing'); if (!session) showAuthMode(false); };
-    $('#cloudAuthToggle').onclick = () => showAuthMode(!isSignup);
+    $('#cloudAuthToggle').onclick = () => {
+      const url = 'https://sailingbooks.vercel.app/signup';
+      if (window.api?.openExternal) window.api.openExternal(url);
+      else window.open(url, '_blank', 'noopener,noreferrer');
+    };
     // Finishing setup: the plan is written to the account, and only then does the
     // library open.
     $('#cloudPlanContinue').onclick = async () => {

@@ -164,7 +164,12 @@ body {
   user-select: none;
 }
 .search-wrap {
-  position: absolute; left: 50%; transform: translateX(-50%);
+  position: relative;
+  flex: 1 1 220px;
+  min-width: 100px;
+  display: flex;
+  justify-content: center;
+  order: 3;
 }
 #btnSettings {
   position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
@@ -174,7 +179,8 @@ body {
 /* The field itself is invisible at rest â€” it reads as part of the page â€” and
    only draws itself in when you point at it or start typing. */
 #searchInput {
-  width: min(460px, 60vw);
+  box-sizing: border-box;
+  width: min(460px, 100%);
   padding: 9px 14px;
   border: 1px solid transparent;
   border-radius: 999px;
@@ -190,7 +196,7 @@ body {
   background: var(--soft);
   border-color: var(--line);
   box-shadow: 0 1px 2px rgba(0,0,0,.04);
-  text-align: left;
+  text-align: center;
 }
 
 /* Buttons */
@@ -326,11 +332,22 @@ body {
   display: flex; align-items: center; gap: 14px;
   padding: 12px 20px; border-bottom: 1px solid var(--line); background: var(--panel);
 }
-#readerTitleWrap { flex: 1; min-width: 0; }
+#readerTitleWrap { flex: 1; min-width: 0; text-align: left; }
 #readerTitle { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #readerMeta { font-size: 12px; color: var(--muted); }
-#readerControls { margin-left: auto; }
+#readerActions { display: flex; align-items: center; justify-content: flex-end; gap: 14px; margin-left: auto; flex: 0 0 auto; }
+#readerControls { display: flex; justify-content: flex-end; }
 #readerControls .font-group { display: flex; align-items: center; gap: 7px; }
+
+/* At the desktop minimum width, the caption buttons leave less room for the
+   reader toolbar than the window width suggests. Keep the title/back row clear
+   and move the complete control group to a right-aligned second row. */
+@media (min-width: 621px) and (max-width: 1040px) {
+  #readerBar { flex-wrap: wrap; row-gap: 8px; }
+  #readerBar > #btnBack { order: 0; }
+  #readerTitleWrap { order: 1; flex: 1 1 0%; }
+  #readerActions { order: 2; flex: 1 0 100%; margin-left: 0; justify-content: flex-end; }
+}
 
 /* Phone: the reader bar has more controls than fits, so the title keeps the
    top row and the controls scroll sideways underneath it â€” otherwise Clean and
@@ -339,7 +356,8 @@ body {
   #readerBar { flex-wrap: wrap; gap: 8px; padding: 10px 14px; }
   #readerTitleWrap { flex: 1 1 auto; order: 1; }
   #readerBar > #btnBack { order: 0; }
-  #readerBar > #btnClean, #readerBar > #btnFullscreen { order: 2; }
+  #readerActions { display: contents; }
+  #readerActions > #btnClean, #readerActions > #btnFullscreen { order: 2; }
   #readerControls {
     order: 3; flex: 1 0 100%; overflow-x: auto; overflow-y: hidden;
     display: flex; justify-content: flex-end;
@@ -477,7 +495,7 @@ body {
 #pdfScroll.hidden { display: none; }
 #pdfPages { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 24px 16px 80px; }
 .pdf-page {
-  background: var(--panel); box-shadow: var(--shadow);
+  background: #fff; box-shadow: var(--shadow);
   position: relative; overflow: hidden;
 }
 .pdf-page canvas { display: block; width: 100%; height: auto; }
@@ -651,7 +669,7 @@ body {
 
 @media (max-width: 720px) {
   #libHint { display: none; }
-  #searchInput { width: 38vw; }
+  #searchInput { width: 100%; }
 }
 
 /* Settings panel: a slide-over on the laptop, a full sheet on the phone. */
@@ -687,6 +705,7 @@ body {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   padding: 7px 0; font-size: 13.5px; color: var(--ink);
 }
+.set-row input[type="checkbox"] { accent-color: var(--accent); cursor: pointer; }
 .set-row select {
   border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px;
   font-size: 13px; background: var(--bg); color: var(--ink); max-width: 58%;
@@ -921,7 +940,9 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
 .progress-fill { transition: width .5s var(--ease-ui); }
 #searchInput { font-family: var(--font-ui); }
 #searchInput:focus { box-shadow: 0 0 0 4px var(--focus-soft); }
-#epubScroll, #epubPaged { background-color: var(--reader-bg); background-image: var(--sb-bg, none); background-size: var(--sb-bg-size, auto); background-attachment: fixed; }
+#epubScroll, #epubPaged, #pdfScroll { background-color: var(--reader-bg); background-image: var(--sb-bg, none); background-size: var(--sb-bg-size, auto); background-attachment: fixed; }
+html:not([data-image-blend="off"]) :is(#epubContent, #pagedInner) img,
+html:not([data-image-blend="off"]) :is(#epubContent, #pagedInner) svg { filter: url(#reader-white-key); }
 #settingsScrim:not(.hidden) { animation: scrimIn .2s ease both; }
 #settingsPanel { animation: setIn .28s var(--ease-ui) both; }
 #modalOverlay:not(.hidden) #modal { animation: modalIn .25s var(--ease-spring) both; }
@@ -962,12 +983,11 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
 .nav-tab { border:0; border-radius:999px; padding:7px 11px; color:var(--muted); background:transparent; font-family:var(--font-ui); font-size:12px; font-weight:600; cursor:pointer; white-space:nowrap; transition:background .18s ease,color .18s ease,transform .18s var(--ease-spring); }
 .nav-tab:hover { color:var(--ink); transform:translateY(-1px); }
 .nav-tab.active { color:var(--ink); background:var(--panel); box-shadow:var(--shadow); }
-#searchInput { margin-right: calc(22px + var(--caption-reserve)); }
 /* The gear is taken out of the flow and pinned to the right edge, so the
    account and its plan badge are wrapped together and that gap is reserved
    once, for both. Putting the badge outside this used to push it under the
    gear. */
-.account-group { display:flex; align-items:center; gap:8px; margin-left:auto; margin-right:60px; }
+.account-group { display:flex; align-items:center; gap:8px; margin-left:auto; margin-right:60px; order:4; }
 .account-btn { margin-left:0; margin-right:0; border:1px solid var(--line); border-radius:999px; padding:8px 13px; color:var(--ink); background:var(--panel); font-size:12px; font-weight:650; cursor:pointer; transition:all .18s ease; white-space:nowrap; }
 .account-btn:hover { border-color:var(--accent); transform:translateY(-1px); }
 #btnSettings { right:14px; }
@@ -986,6 +1006,25 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
  * browser or on the phone there are no window buttons, the number stays zero,
  * and the layout is exactly what it was. */
 :root { --caption-reserve: 0px; }
+:root[data-window-controls="custom"] { --caption-reserve: 138px; }
+#windowControls { display: none; }
+html[data-window-controls="custom"] #windowControls {
+  position: absolute; right: 0; top: 0; height: 100%; display: flex;
+  -webkit-app-region: no-drag; app-region: no-drag;
+}
+#windowControls button {
+  width: 46px; border: 0; padding: 0; background: transparent; color: var(--ink);
+  display: grid; place-items: center; cursor: default;
+  transition: background-color .12s ease, color .12s ease;
+  -webkit-app-region: no-drag; app-region: no-drag;
+}
+#windowControls button:hover { background: color-mix(in srgb, var(--panel) 82%, #000); }
+#windowControls button:active { background: color-mix(in srgb, var(--panel) 72%, #000); }
+#windowControls #windowClose:hover { background: #c42b1c; color: white; }
+#windowControls #windowClose:active { background: #a92518; }
+#windowControls svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.5; }
+#windowControls .restore-icon, body.window-maximized #windowControls .maximize-icon { display: none; }
+body.window-maximized #windowControls .restore-icon { display: block; }
 #topbar, #readerBar { -webkit-app-region: drag; app-region: drag; }
 #topbar button, #topbar input, #topbar select, #topbar a, #topbar .library-nav,
 #readerBar button, #readerBar input, #readerBar select, #readerBar a {
@@ -993,7 +1032,17 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
 }
 #topbar { padding-right: calc(22px + var(--caption-reserve)); }
 #btnSettings { right: calc(14px + var(--caption-reserve)); }
-#readerBar { padding-right: calc(20px + var(--caption-reserve)); min-height: 62px; box-sizing: border-box; }
+#readerBar { padding-right: 20px; min-height: 62px; box-sizing: border-box; }
+body.window-maximized #topbar, body.window-maximized #readerBar {
+  background-color: color-mix(in srgb, var(--panel) 96%, var(--ink));
+  transition: background-color .18s ease;
+}
+body.window-inactive #topbar, body.window-inactive #readerBar {
+  background-color: color-mix(in srgb, var(--panel) 97%, var(--muted));
+}
+/* Give the app-drawn title bar a clear, subtle hover response. */
+#topbar { transition: background-color .16s ease; }
+#topbar:hover { background-color: color-mix(in srgb, var(--panel) 96%, #000); }
 /* The drawer opens over the top-right corner, where the window buttons are, so
    its own heading and its close button step aside for them. */
 .set-head { padding-right: calc(18px + var(--caption-reserve)); }
@@ -1148,7 +1197,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
   .brand-mark { width:28px; height:28px; }
   .library-nav { gap:1px; }
   .nav-tab { padding:7px 8px; font-size:10px; }
-  #searchInput { width:min(140px,24vw); padding:8px 6px; font-size:12px; }
+  #searchInput { width:100%; padding:8px 6px; font-size:12px; }
   .account-group { gap:6px; margin-right:42px; }
   .account-btn { padding:7px 9px; font-size:10px; }
   .account-plan-pill { padding:4px 8px; font-size:10px; }
@@ -1161,16 +1210,14 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
   .server-register { grid-template-columns:1fr; }
 }
 
-/* Phones: the bar runs out of room long before the desktop does. Mark, name,
-   plan badge and gear want about 200px, and the two library tabs and the search
-   field want about 260 more - which is more than a phone is wide. So the bar
-   becomes two rows: who you are on the first, where you are going on the second.
-   Nothing above this width is touched. */
+/* Phones: the bar runs out of room long before the desktop does. Put account
+   controls on the first row and the library tabs and flexible search field on
+   the second. */
 @media (max-width:560px) {
   #topbar {
     display: grid;
     grid-template-columns: auto minmax(0,1fr) auto;
-    grid-template-areas: "brand account gear" "nav nav search";
+    grid-template-areas: "brand account gear" "nav search search";
     align-items: center;
     justify-items: start;
     gap: 7px 10px;
@@ -1179,6 +1226,12 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
   }
   .topbar-brand { grid-area: brand; }
   #libraryNav { grid-area: nav; }
+  .search-wrap {
+    grid-area: search;
+    position: static;
+    min-width: 0;
+    justify-self: stretch;
+  }
   /* The gear was taken out of the flow to sit in the corner, which is what it
      would still do here - across both rows, in the middle of the screen. */
   #btnSettings {
@@ -1187,6 +1240,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
     width:32px; height:32px;
   }
   .account-group { grid-area: account; justify-self: end; margin-right:0; gap:6px; }
-  #searchInput { grid-area: search; justify-self: end; width:min(190px, 46vw); margin:0; }
+  #searchInput { width:100%; max-width:240px; margin:0; }
   .topbar-brand { align-self: center; }
 }

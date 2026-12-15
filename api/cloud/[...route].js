@@ -230,7 +230,7 @@ module.exports = async function handler(req, res) {
         const active = row.status === 'ready' || (row.status === 'pending' && Date.now() - Date.parse(row.created_at) < 24 * 60 * 60 * 1000);
         return sum + (active ? Number(row.size_bytes || 0) : 0);
       }, 0);
-      return send(res, 200, { user: { id: user.id, email: user.email }, isAdmin, quotaBytes: isAdmin ? null : QUOTA_BYTES, usedBytes });
+      return send(res, 200, { user: { id: user.id, email: user.email, accountType: user.user_metadata?.account_type || 'personal' }, plan: 'free', isAdmin, quotaBytes: isAdmin ? null : QUOTA_BYTES, usedBytes });
     }
     if (route[0] === 'books' && route.length === 1 && req.method === 'GET') {
       const books = await sb(c, `/rest/v1/cloud_books?user_id=eq.${user.id}&status=eq.ready&select=id,title,author,file_name,book_type,size_bytes,created_at&order=created_at.desc`);

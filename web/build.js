@@ -79,6 +79,7 @@ const version = pkg.version;
 
 fs.rmSync(SITE, { recursive: true, force: true });
 fs.mkdirSync(SITE, { recursive: true });
+fs.copyFileSync(path.join(__dirname, 'signup.html'), path.join(SITE, 'signup.html'));
 fs.writeFileSync(path.join(SITE, 'vercel.json'), JSON.stringify({ cleanUrls: true }, null, 2));
 fs.mkdirSync(path.join(SITE, 'assets'), { recursive: true });
 fs.copyFileSync(path.join(ROOT, 'assets', 'icon-header.png'), path.join(SITE, 'assets', 'icon-header.png'));
