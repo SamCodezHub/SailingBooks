@@ -10,7 +10,7 @@ const signupAttempts = new Map();
 function accountAddress(value) {
   const name = String(value || '').trim().toLowerCase();
   if (name.includes('@')) return name;
-  if (!/^[a-z0-9_][a-z0-9_-]{2,31}$/.test(name)) throw Object.assign(new Error('Use 3–32 letters, numbers, underscores or hyphens.'), { status: 400 });
+  if (!/^[a-z0-9_-]{1,32}$/.test(name)) throw Object.assign(new Error('Invalid username.'), { status: 400 });
   return name + USER_DOMAIN;
 }
 function allowSignup(req) {
@@ -244,8 +244,8 @@ module.exports = async function handler(req, res) {
       if (!allowSignup(req)) return send(res, 429, { error: 'Too many signup attempts. Try again in a minute.' });
       const body = await requestBody(req);
       const username = String(body.username || '').trim().toLowerCase();
-      if (!/^[a-z0-9_][a-z0-9_-]{2,31}$/.test(username))
-        return send(res, 400, { error: 'Use 3–32 letters, numbers, underscores or hyphens for your username.' });
+      if (!/^[a-z0-9_-]{1,32}$/.test(username))
+        return send(res, 400, { error: 'Invalid username.' });
       if (typeof body.password !== 'string' || body.password.length < 8 || body.password.length > 128)
         return send(res, 400, { error: 'Use a password between 8 and 128 characters.' });
       if (!['personal', 'library'].includes(body.type)) return send(res, 400, { error: 'Choose an account type.' });
