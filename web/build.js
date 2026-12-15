@@ -95,7 +95,7 @@ fs.copyFileSync(path.join(ROOT, 'assets', 'icon-header.png'), path.join(SITE, 'a
 // build folder makes a download link that 404s the moment anyone visits.
 const downloads = fs.existsSync(path.join(__dirname, 'downloads.json'))
   ? JSON.parse(read(path.join(__dirname, 'downloads.json'))) : {};
-const mb = f => (fs.existsSync(f) ? (fs.statSync(f).size / 1024 / 1024).toFixed(1) + ' MB' : null);
+const mb = f => (f && fs.existsSync(f) ? (fs.statSync(f).size / 1024 / 1024).toFixed(1) + ' MB' : null);
 const apkName = `Sailing-Books-${version}.apk`;
 const apkCandidates = [
   path.join(__dirname, '..', 'downloads', apkName),
@@ -106,7 +106,7 @@ const exeSrc = path.join(ROOT, 'release', version, `Sailing-Books-Setup-${versio
 
 let apkUrl = downloads.apk || '';
 let apkSize = mb(apkSrc);
-if (!apkUrl && fs.existsSync(apkSrc)) {
+if (!apkUrl && apkSrc) {
   fs.mkdirSync(path.join(SITE, 'downloads'), { recursive: true });
   fs.copyFileSync(apkSrc, path.join(SITE, 'downloads', path.basename(apkSrc)));
   apkUrl = `downloads/${path.basename(apkSrc)}`;
@@ -122,18 +122,17 @@ const note = apkUrl
   : 'Build the phone app with `npm run apk` to put a download here.';
 
 let landing = read(path.join(__dirname, 'landing.html'));
+const escapeAttribute = value => String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 const put = (token, value) => { landing = landing.split(token).join(value); };
-// A download with nowhere to send people is not a download button. Until the
-// address is known the item says so instead of pretending.
-const item = (url, glyph, title, sub) => url
-  ? `<a class="dl" href="${url}" download><span class="glyph">${glyph}</span><span><b>${title}</b><span>${sub}</span></span></a>`
-  : `<div class="dl soon"><span class="glyph">${glyph}</span><span><b>${title}</b><span>${sub}</span></span></div>`;
-put('__VERSION__', version);
-put('__APK_ITEM__', item(apkUrl, '&#9742;', 'Get it on your phone',
-  apkUrl ? `Android &middot; ${apkSize} &middot; install directly` : 'Building &mdash; run npm run apk'));
-put('__EXE_ITEM__', item(exeUrl, '&#128187;', 'Get it on your computer',
-  exeUrl ? `Windows &middot; ${exeSize} &middot; one installer` : 'Being published &mdash; address to follow'));
-put('__NOTE__', note);
+put('__VERSION__', escapeAttribute(version));
+put('__EXE_URL__', escapeAttribute(exeUrl || '#downloads'));
+put('__APK_URL__', escapeAttribute(apkUrl || '#downloads'));
+if (!exeUrl) {
+  landing = landing.replace(/<a class="button primary" href="#downloads"><svg[^]*?Download for Windows<\/a>/,
+    '<a class="button secondary" href="#downloads">View download options</a>');
+  landing = landing.replace('Download installer</a>', 'Windows coming soon</a>');
+}
+if (!apkUrl) landing = landing.replace('Download APK</a>', 'Android coming soon</a>');
 fs.writeFileSync(path.join(SITE, 'index.html'), landing);
 
 console.log('\nWebsite written to ' + SITE);

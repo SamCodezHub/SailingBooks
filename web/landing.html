@@ -1,134 +1,132 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<title>Sailing Books</title>
-<meta name="description" content="A private shelf for your books. Read EPUB, PDF and audiobooks on your computer and your phone. Your files stay yours." />
-<meta name="theme-color" content="#ffffff" />
-<link rel="icon" href="assets/icon-header.png" />
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#F3F8FC">
+<meta name="description" content="Download Sailing Books, a personal library and reader for EPUB, PDF and audiobooks.">
+<title>Sailing Books — Your personal reading space</title>
+<link rel="icon" href="/assets/icon-header.png">
 <style>
-  :root {
-    --bg: #fbfaf8;
-    --panel: #ffffff;
-    --soft: #f4f2ee;
-    --ink: #1b1a18;
-    --strong: #111110;
-    --muted: #6b6862;
-    --line: #e7e3dc;
-    --accent: #1b1a18;
-    --on-accent: #ffffff;
-    --focus: #2b7fff;
-    --radius: 16px;
-    --shadow: 0 1px 2px rgba(0,0,0,.05), 0 12px 32px rgba(0,0,0,.07);
-  }
-  * { box-sizing: border-box; }
-  html, body { height: 100%; }
-  body {
-    margin: 0; background: var(--bg); color: var(--ink);
-    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    line-height: 1.6; -webkit-font-smoothing: antialiased;
-  }
-  .wrap { max-width: 940px; margin: 0 auto; padding: 0 24px; }
-
-  header { display: flex; align-items: center; gap: 12px; padding: 26px 0; }
-  .mark { width: 40px; height: 40px; border-radius: 11px; display: block; }
-  .name { font-weight: 700; letter-spacing: -.02em; font-size: 17px; }
-  .tag { color: var(--muted); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; font-weight: 700; margin-left: auto; }
-
-  main { padding: 40px 0 80px; }
-  h1 {
-    margin: 0 0 18px; font-size: clamp(38px, 7vw, 68px); line-height: 1.02;
-    letter-spacing: -.045em; font-weight: 750; color: var(--strong);
-  }
-  .lead { margin: 0 0 14px; font-size: clamp(17px, 2.2vw, 21px); color: var(--muted); max-width: 34em; }
-
-  .downloads { display: flex; flex-wrap: wrap; gap: 14px; margin: 34px 0 14px; }
-  .dl {
-    display: flex; align-items: center; gap: 14px; text-decoration: none; color: inherit;
-    border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel);
-    padding: 16px 22px 16px 18px; box-shadow: var(--shadow); min-width: 264px;
-    transition: transform .18s ease, border-color .18s ease;
-  }
-  .dl:hover { transform: translateY(-2px); border-color: var(--accent); }
-  .dl:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
-  .dl .glyph {
-    flex: none; width: 42px; height: 42px; border-radius: 11px; background: var(--accent);
-    color: var(--on-accent); display: flex; align-items: center; justify-content: center;
-    font-size: 17px; font-weight: 800;
-  }
-  .dl b { display: block; font-size: 15.5px; letter-spacing: -.01em; }
-  .dl span { display: block; font-size: 12.5px; color: var(--muted); }
-  .dl .soon { opacity: .5; cursor: default; }
-  .dl .soon:hover { transform: none; border-color: var(--line); }
-  .note { font-size: 13px; color: var(--muted); margin: 0 0 40px; }
-
-  .points { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
-  .point { border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); padding: 20px; }
-  .point h3 { margin: 0 0 6px; font-size: 14.5px; letter-spacing: -.01em; }
-  .point p { margin: 0; font-size: 13.5px; color: var(--muted); }
-
-  .strip {
-    display: flex; flex-wrap: wrap; gap: 10px 22px; margin: 40px 0 0; padding: 20px 0 0;
-    border-top: 1px solid var(--line); font-size: 13px; color: var(--muted);
-  }
-  .strip span::before { content: "\2713"; margin-right: 8px; color: var(--accent); font-weight: 700; }
-
-  footer { padding: 30px 0 60px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--muted); }
-  footer a { color: var(--muted); }
-
-  @media (max-width: 560px) {
-    header { padding: 18px 0; }
-    main { padding: 26px 0 60px; }
-    .dl { width: 100%; }
-  }
+*{box-sizing:border-box}
+:root{color-scheme:light;--bg:#f3f8fc;--ink:#29435d;--muted:#526779;--faint:#718096;--line:#d6e3ec;--blue:#386f99;--deep:#2f5e82;--white:#fff;--shadow:0 20px 60px rgba(47,94,130,.12)}
+html{scroll-behavior:smooth;scroll-padding-top:85px}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Geist,Inter,"Segoe UI",system-ui,sans-serif;line-height:1.55;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button,a{ -webkit-tap-highlight-color:transparent}
+a:focus-visible,summary:focus-visible{outline:3px solid #649bc3;outline-offset:4px}
+.wrap{width:min(1120px,calc(100% - 48px));margin:auto}
+.nav{position:sticky;top:0;z-index:5;background:rgba(243,248,252,.88);backdrop-filter:blur(18px);border-bottom:1px solid rgba(214,227,236,.8)}
+.nav-inner{height:68px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.brand{display:inline-flex;align-items:center;gap:10px;font-size:19px;font-weight:750;letter-spacing:-.045em;white-space:nowrap}
+.brand img{width:38px;height:38px;border-radius:11px;object-fit:cover}
+.nav-links,.actions{display:flex;align-items:center;gap:12px}
+.nav-links>a:not(.button){padding:8px 10px;color:var(--muted);font-size:14px;font-weight:600}
+.nav-links>a:hover{color:var(--deep)}
+.button{display:inline-flex;align-items:center;justify-content:center;gap:9px;border-radius:12px;padding:13px 20px;font-size:15px;font-weight:650;line-height:1.3;border:1px solid var(--line);transition:transform .18s,box-shadow .18s,background .18s}
+.button:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(47,94,130,.15)}
+.primary{background:linear-gradient(120deg,var(--blue),#7aa5bd);color:white;border-color:transparent}
+.secondary{background:var(--white);color:var(--ink)}
+.small{padding:9px 15px;font-size:14px}
+svg.icon{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.hero{position:relative;overflow:hidden;padding:72px 0 0;text-align:center;background:radial-gradient(ellipse at 12% 35%,#dcecf7 0,transparent 38%),radial-gradient(ellipse at 90% 45%,#dcecf5 0,transparent 36%)}
+.hero-copy{position:relative;max-width:780px;margin:auto}
+.badge{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:rgba(255,255,255,.78);border-radius:999px;padding:6px 13px;color:var(--blue);font-size:11px;font-weight:750;letter-spacing:.13em;text-transform:uppercase}
+.dot{width:8px;height:8px;background:#6a9eba;border-radius:50%;box-shadow:0 0 0 3px #e0edf5}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(42px,6.1vw,76px);line-height:1.05;letter-spacing:-.065em;margin:21px 0 18px;font-weight:750}
+.accent{color:var(--blue)}
+.lead{color:var(--muted);font-size:clamp(17px,2vw,20px);max-width:620px;margin:auto}
+.actions{justify-content:center;flex-wrap:wrap;margin-top:25px}
+.meta{margin-top:15px;font-size:13px;color:var(--faint)}
+.preview{margin:42px auto 0;max-width:900px;text-align:left;border:1px solid #bfd4e3;border-radius:18px 18px 0 0;background:#fff;box-shadow:var(--shadow);overflow:hidden;position:relative}
+.windowbar{height:42px;border-bottom:1px solid var(--line);background:#f9fcfe;display:flex;align-items:center;gap:7px;padding:0 16px}
+.windowbar i{width:9px;height:9px;border-radius:50%;background:#c4d7e4}
+.windowbar span{margin-left:9px;font-size:12px;font-weight:650;color:var(--muted)}
+.mock{display:grid;grid-template-columns:160px 1fr;min-height:238px}
+.side{background:#edf5fa;border-right:1px solid var(--line);padding:20px 14px}
+.side b,.side span{display:block;border-radius:7px;padding:7px 10px;font-size:12px}
+.side b{background:#d8e8f3;color:var(--deep)}
+.side span{color:var(--muted);margin-top:4px}
+.shelf{padding:23px 26px 25px;background:linear-gradient(130deg,#fff,#f5faff)}
+.shelf h3{font-size:21px;letter-spacing:-.04em}
+.shelf p{font-size:12px;color:var(--faint);margin:1px 0 15px}
+.books{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.book{height:125px;border-radius:5px 9px 9px 5px;box-shadow:3px 5px 10px #29435d24;position:relative;overflow:hidden;padding:12px 10px;color:#fff;display:flex;align-items:flex-end;font-family:Georgia,serif;font-weight:bold;font-size:clamp(12px,1.8vw,21px);line-height:1.05}
+.book:before{content:"";position:absolute;inset:0;border-left:4px solid #ffffff32;border-radius:inherit}
+.book:after{content:"";position:absolute;width:85px;height:85px;border:1px solid #ffffff65;border-radius:50%;top:-22px;right:-20px;box-shadow:0 0 0 9px #ffffff13,0 0 0 19px #ffffff10}
+.book span{z-index:1}
+.b1{background:linear-gradient(145deg,#497f9c,#244b69)}
+.b2{background:linear-gradient(145deg,#809caa,#476b80)}
+.b3{background:linear-gradient(145deg,#a88574,#735e62)}
+.b4{background:linear-gradient(145deg,#648f83,#355e58)}
+section.content{padding:74px 0}
+.eyebrow{font-size:11px;letter-spacing:.15em;text-transform:uppercase;color:var(--blue);font-weight:750;margin-bottom:9px}
+.section-head{text-align:center;max-width:620px;margin:0 auto 30px}
+h2{font-size:clamp(30px,4vw,46px);letter-spacing:-.055em;line-height:1.14}
+.section-head p{color:var(--muted);margin-top:10px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.card{background:var(--white);border:1px solid var(--line);border-radius:18px;padding:25px;box-shadow:0 4px 16px #29435d08}
+.card-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:#e4f0f8;color:var(--blue);margin-bottom:16px}
+.card h3{font-size:19px;letter-spacing:-.035em;margin-bottom:6px}
+.card p{font-size:15px;color:var(--muted)}
+.download-band{background:#e8f2f9;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.download-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:800px;margin:auto}
+.download-card{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+.download-card .button{margin-top:auto}
+.platform{color:var(--faint);font-size:13px}
+footer{padding:28px 0;color:var(--muted);font-size:13px}
+.footer-inner{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+@media(max-width:700px){.wrap{width:min(100% - 32px,1120px)}.nav-inner{height:60px}.nav-links>a:not(.button){display:none}.hero{padding-top:48px}.preview{margin-top:30px}.mock{grid-template-columns:1fr;min-height:0}.side{display:none}.shelf{padding:17px}.books{gap:8px}.book{height:100px;padding:8px}.cards,.download-grid{grid-template-columns:1fr}section.content{padding:48px 0}.brand{font-size:17px}.brand img{width:33px;height:33px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.button{transition:none}}
 </style>
 </head>
 <body>
-  <div class="wrap">
-    <header>
-      <img class="mark" src="assets/icon-header.png" alt="" />
-      <div class="name">Sailing Books</div>
-      <div class="tag">__VERSION__</div>
-    </header>
-
-    <main>
-      <h1>A quieter place for your next chapter.</h1>
-      <p class="lead">A private shelf for EPUB, PDF and audiobooks. Read on your computer, keep reading on your phone, and send a book to any machine you trust.</p>
-
-<div class="downloads">
-        __APK_ITEM__
-        __EXE_ITEM__
-      </div>
-      <p class="note">__NOTE__</p>
-
-      <div class="points">
-        <div class="point">
-          <h3>Your books stay yours</h3>
-          <p>No accounts required to read, no catalogue, nothing to log in to. Your shelf is a folder on your own machine.</p>
-        </div>
-        <div class="point">
-          <h3>Every format you own</h3>
-          <p>EPUB with chapters and a table of contents, PDF with page numbers remembered, and audiobooks that pick up where you left off.</p>
-        </div>
-        <div class="point">
-          <h3>Pick up on any screen</h3>
-          <p>Read on the laptop, or hand the phone a link to the same library over your own network. Nothing goes through anyone else's server.</p>
-        </div>
-        <div class="point">
-          <h3>Set how it looks</h3>
-          <p>Nine themes, your own type size and leading, and clean reading with the furniture out of the way.</p>
-        </div>
-      </div>
-
-      <div class="strip">
-        <span>EPUB</span><span>PDF</span><span>Audiobooks</span><span>Chapters and a table of contents</span><span>Nine themes</span><span>Keyboard shortcuts</span>
-      </div>
-    </main>
-
-    <footer>
-      Sailing Books __VERSION__ &middot; <a href="app/">Open the library in a browser</a>
-    </footer>
-  </div>
+<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+<symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+<symbol id="book" viewBox="0 0 24 24"><path d="M12 6c-3-2-6-2-9-1v13c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zm0 0v13"/></symbol>
+<symbol id="layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5zm-9 9 9 5 9-5m-18 4 9 5 9-5"/></symbol>
+<symbol id="monitor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></symbol>
+<symbol id="phone" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></symbol>
+</svg>
+<header class="nav"><div class="wrap nav-inner">
+<a class="brand" href="/"><img src="/assets/icon-header.png" alt="">Sailing Books</a>
+<nav class="nav-links" aria-label="Main navigation">
+<a href="#features">Features</a><a href="/app/">Web library</a><a class="button primary small" href="#downloads">Download</a>
+</nav></div></header>
+<main>
+<div class="hero"><div class="wrap">
+<div class="hero-copy">
+<div class="badge"><span class="dot"></span>Personal reading space</div>
+<h1>Your books, <span class="accent">beautifully organized.</span></h1>
+<p class="lead">A calm home for your EPUBs, PDFs and audiobooks. Bring your own library and read on your terms.</p>
+<div class="actions">
+<a class="button primary" href="__EXE_URL__"><svg class="icon" aria-hidden="true"><use href="#download"/></svg>Download for Windows</a>
+<a class="button secondary" href="/app/"><svg class="icon" aria-hidden="true"><use href="#book"/></svg>Open web library</a>
+</div>
+<p class="meta">Free desktop installer · Version __VERSION__</p>
+</div>
+<div class="preview" aria-label="Illustration of the Sailing Books library">
+<div class="windowbar"><i></i><i></i><i></i><span>Sailing Books</span></div>
+<div class="mock"><div class="side"><b>Local Library</b><span>Online Library</span><span>Settings</span></div>
+<div class="shelf"><h3>My Library</h3><p>Your reading collection</p>
+<div class="books" aria-hidden="true"><div class="book b1"><span>Ocean<br>Atlas</span></div><div class="book b2"><span>Quiet<br>Pages</span></div><div class="book b3"><span>Field<br>Notes</span></div><div class="book b4"><span>Forest<br>Stories</span></div></div>
+</div></div></div>
+</div></div>
+<section id="features" class="content"><div class="wrap">
+<div class="section-head"><div class="eyebrow">The reading experience</div><h2>Everything in one shelf</h2><p>Keep your collection close and choose how you want to read.</p></div>
+<div class="cards">
+<article class="card"><div class="card-icon"><svg class="icon" aria-hidden="true"><use href="#layers"/></svg></div><h3>One library</h3><p>Browse your books in a single place and find them with search.</p></article>
+<article class="card"><div class="card-icon"><svg class="icon" aria-hidden="true"><use href="#book"/></svg></div><h3>Multiple formats</h3><p>Read EPUB and PDF files, and listen to audiobooks from your collection.</p></article>
+<article class="card"><div class="card-icon"><svg class="icon" aria-hidden="true"><use href="#monitor"/></svg></div><h3>Read your way</h3><p>Use the desktop app, Android app or web library wherever you prefer.</p></article>
+</div></div></section>
+<section id="downloads" class="content download-band"><div class="wrap">
+<div class="section-head"><div class="eyebrow">Get Sailing Books</div><h2>Choose your platform</h2><p>Download the app directly to your device.</p></div>
+<div class="download-grid">
+<article class="card download-card"><div class="card-icon"><svg class="icon" aria-hidden="true"><use href="#monitor"/></svg></div><h3>Windows</h3><p class="platform">Desktop installer · Version __VERSION__</p><a class="button primary" href="__EXE_URL__"><svg class="icon" aria-hidden="true"><use href="#download"/></svg>Download installer</a></article>
+<article class="card download-card"><div class="card-icon"><svg class="icon" aria-hidden="true"><use href="#phone"/></svg></div><h3>Android</h3><p class="platform">APK · Version __VERSION__</p><a class="button secondary" href="__APK_URL__" download><svg class="icon" aria-hidden="true"><use href="#download"/></svg>Download APK</a></article>
+</div></div></section>
+</main>
+<footer><div class="wrap footer-inner"><span>© Sailing Books</span><a href="/app/">Open web library ↗</a></div></footer>
 </body>
 </html>
