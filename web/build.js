@@ -70,9 +70,8 @@ console.log('Static client written to ' + OUT);
 /* ------------------------------------------------------------------
    The website itself: web/site/
    The copy above is what the phone app bundles and what `npm run server`
-   hands out, so it must stay exactly as it is. The site is built separately:
-   the front page is an advertisement for the product, with the library still
-   reachable at /app for anyone who wants it.
+   hands out, so it must stay exactly as it is. The public site is a
+   download page for the desktop and Android apps.
    ------------------------------------------------------------------ */
 const SITE = path.join(__dirname, 'site');
 const pkg = JSON.parse(read(path.join(ROOT, 'package.json')));
@@ -80,9 +79,6 @@ const version = pkg.version;
 
 fs.rmSync(SITE, { recursive: true, force: true });
 fs.mkdirSync(SITE, { recursive: true });
-// the library itself, at /app
-fs.cpSync(OUT, path.join(SITE, 'app'), { recursive: true });
-fs.rmSync(path.join(SITE, 'app', 'vercel.json'), { force: true });
 fs.writeFileSync(path.join(SITE, 'vercel.json'), JSON.stringify({ cleanUrls: true }, null, 2));
 fs.mkdirSync(path.join(SITE, 'assets'), { recursive: true });
 fs.copyFileSync(path.join(ROOT, 'assets', 'icon-header.png'), path.join(SITE, 'assets', 'icon-header.png'));
@@ -138,7 +134,6 @@ fs.writeFileSync(path.join(SITE, 'index.html'), landing);
 console.log('\nWebsite written to ' + SITE);
 console.log('  front page: the product, with ' + (apkUrl ? 'the phone app to download' : 'no phone app yet') +
   (exeUrl ? ' and the installer' : ' and no installer address yet'));
-console.log('  library still reachable at /app');
 if (!exeUrl) console.log('  set "exe" in web/downloads.json to where the Windows installer is published.');
 
 console.log('\nDeploy the repository root with `npm run deploy` so the /api/cloud functions are included.');
