@@ -274,19 +274,18 @@
     const email = account?.user?.email || '';
     if (btn) btn.textContent = email ? email.split('@')[0] : 'Sign in';
     $('#cloudIdentity').textContent = email || '';
-    const plan = planById(accountPlanId());
-    // Say which plan this account is on, next to the name that identifies it.
+    const accountType = account?.user?.accountType === 'library' ? 'Library' : 'Personal';
     const identity = $('#cloudIdentity');
-    if (identity && plan) {
+    if (identity) {
       identity.textContent = email;
-      identity.title = plan.name + ' · ' + plan.storage + ' · ' + plan.seats;
+      identity.title = accountType + ' account';
     }
     // ...and the same in the top bar, beside the name, so it is always in sight.
     const pill = $('#accountPlanPill');
     if (pill) {
-      if (email && plan) {
-        pill.textContent = plan.name;
-        pill.title = plan.name + ' · ' + plan.storage + ' · ' + plan.seats;
+      if (email) {
+        pill.textContent = accountType;
+        pill.title = accountType + ' account';
         pill.classList.remove('hidden');
       } else {
         pill.classList.add('hidden');
