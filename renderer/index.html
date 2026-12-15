@@ -213,7 +213,7 @@
       <p id="cloudPlanLine" class="auth-plan hidden"></p>
       <p id="cloudPlanGateNote" class="plan-gate-note hidden"></p>
       <form id="cloudAuthForm">
-        <label class="cloud-field"><span>Email</span><input id="cloudEmail" type="email" autocomplete="email" required placeholder="you@example.com"/></label>
+        <label class="cloud-field"><span>Username or email</span><input id="cloudEmail" type="text" autocomplete="username" required placeholder="Your username"/></label>
         <label class="cloud-field"><span>Password</span><input id="cloudPassword" type="password" autocomplete="current-password" required minlength="8" placeholder="At least 8 characters"/></label>
         <div id="cloudAuthError" class="cloud-message" role="status"></div>
         <button id="cloudAuthSubmit" class="btn primary cloud-submit" type="submit">Sign in</button>
@@ -241,8 +241,8 @@
     <section id="libraryGroups" class="servers-section hidden">
       <div class="section-line"><h2>Groups</h2></div>
       <form id="groupInviteForm" class="server-register hidden">
-        <input id="groupEmail" type="email" required placeholder="Account email" aria-label="Account email"/>
-        <button class="btn" type="submit">Create invitation</button>
+        <input id="groupEmail" type="text" required placeholder="Username or existing email" aria-label="Account username"/>
+        <button class="btn" type="submit">Add account</button>
       </form>
       <div id="groupStatus" class="cloud-message" role="status"></div>
       <div id="groupMembers" class="server-list"></div>

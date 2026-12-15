@@ -5,6 +5,8 @@
   const API_BASE = 'https://sailingbooks.vercel.app/api/cloud';
   const $ = (selector) => document.querySelector(selector);
   const enc = encodeURIComponent;
+  const displayAccount = value => String(value || '').replace(/@users\.sailingbooks\.invalid$/i, '');
+  const loginAddress = value => value.includes('@') ? value : value.toLowerCase() + '@users.sailingbooks.invalid';
   let cloudConfig = null;
   let session = null;
   let isSignup = false;
@@ -272,7 +274,7 @@
   function esc(value) { return String(value || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
   function updateAccountButton() {
     const btn = $('#btnAccount');
-    const email = account?.user?.email || '';
+    const email = displayAccount(account?.user?.email);
     if (btn) btn.textContent = email ? email.split('@')[0] : 'Sign in';
     $('#cloudIdentity').textContent = email || '';
     const accountType = isBorrower ? 'Borrower' : account?.user?.accountType === 'library' ? 'Library' : 'Personal';
@@ -469,7 +471,7 @@
     submit.disabled = true;
     setMessage('#cloudAuthError', 'Connecting…');
     try {
-      const data = await authCall('token?grant_type=password', { email, password });
+      const data = await authCall('token?grant_type=password', { email: loginAddress(email), password });
       if (!data.access_token) {
         // The address is not confirmed yet, so the account is not finished. Go
         // back to the sign-in form and say plainly what is being waited for,
@@ -561,20 +563,14 @@
       return item;
     };
     if (group.isAdmin) {
-      row(account?.user?.email || '', 'admin');
-      for (const member of group.members) row(member.email, 'borrower', [['Remove', 'remove', member.id]]);
+      row(displayAccount(account?.user?.email), 'admin');
+      for (const member of group.members) row(displayAccount(member.email), 'borrower', [['Remove', 'remove', member.id]]);
       for (const invite of group.sent) {
-        const item = row(invite.email, 'invitation pending', [['Cancel', 'remove', invite.id]]);
-        const link = document.createElement('a');
-        link.textContent = 'Email invitation';
-        link.target = '_blank';
-        link.href = 'mailto:' + encodeURIComponent(invite.email) + '?subject=' + encodeURIComponent('Sailing Books group invitation') +
-          '&body=' + encodeURIComponent('You have been invited to a Sailing Books group. Sign in to the app to accept the invitation.');
-        item.appendChild(link);
+        row(displayAccount(invite.email), 'previous invitation', [['Cancel', 'remove', invite.id]]);
       }
     }
-    if (borrower) row(account?.user?.email || '', 'borrower');
-    for (const invite of group.received) row(invite.email, 'invited you', [['Accept', 'accept', invite.id], ['Decline', 'decline', invite.id]]);
+    if (borrower) row(displayAccount(account?.user?.email), 'borrower');
+    for (const invite of group.received) row(displayAccount(invite.email), 'previous invitation', [['Accept', 'accept', invite.id], ['Decline', 'decline', invite.id]]);
   }
   async function renderServers() {
     const host = $('#serverList');
@@ -804,10 +800,10 @@ async function downloadBook(book) {
       event.preventDefault();
       const input = $('#groupEmail');
       try {
-        await groupRequest('invite', { email: input.value.trim() });
+        await groupRequest('add', { username: input.value.trim() });
         input.value = '';
         await renderGroups();
-        setMessage('#groupStatus', 'Invitation created. Use Email invitation to send it by email.', 'good');
+        setMessage('#groupStatus', 'Account added to the group.', 'good');
       } catch (error) { setMessage('#groupStatus', error.message, 'bad'); }
     });
     $('#cloudFileInput').addEventListener('change', handleUpload);

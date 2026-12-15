@@ -5,6 +5,36 @@ const { Readable } = require('stream');
 const BUCKET = 'sailing-books';
 const QUOTA_BYTES = 1024 * 1024 * 1024;
 const LIBRARY_QUOTA_BYTES = 5 * QUOTA_BYTES;
+const USER_DOMAIN = '@users.sailingbooks.invalid';
+const signupAttempts = new Map();
+function accountAddress(value) {
+  const name = String(value || '').trim().toLowerCase();
+  if (name.includes('@')) return name;
+  if (!/^[a-z0-9_][a-z0-9_-]{2,31}$/.test(name)) throw Object.assign(new Error('Use 3–32 letters, numbers, underscores or hyphens.'), { status: 400 });
+  return name + USER_DOMAIN;
+}
+function allowSignup(req) {
+  // Bound bursts within each warm function instance. Supabase Auth still
+  // rate-limits password sign-in independently.
+  const ip = String(req.headers['x-vercel-forwarded-for'] || req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '').split(',')[0].trim();
+  const now = Date.now();
+  if (signupAttempts.size > 10000) for (const [key, value] of signupAttempts) if (value.until < now) signupAttempts.delete(key);
+  const entry = signupAttempts.get(ip) || { count: 0, until: now + 60000 };
+  if (entry.until < now) { entry.count = 0; entry.until = now + 60000; }
+  entry.count++;
+  signupAttempts.set(ip, entry);
+  return entry.count <= 10;
+}
+async function findAuthAccount(c, email) {
+  for (let page = 1; page <= 100; page++) {
+    const result = await sb(c, `/auth/v1/admin/users?page=${page}&per_page=1000`);
+    const users = result.users || [];
+    const found = users.find(u => String(u.email || '').toLowerCase() === email);
+    if (found) return found;
+    if (users.length < 1000) return null;
+  }
+  throw Object.assign(new Error('Account lookup limit reached.'), { status: 503 });
+}
 const EXTENSIONS = new Set(['epub', 'pdf', 'mp3', 'm4a', 'm4b', 'wav', 'ogg', 'opus', 'flac', 'aac']);
 
 function send(res, status, value) {
@@ -210,6 +240,26 @@ module.exports = async function handler(req, res) {
   if (!c.url || !c.anonKey || !c.serviceKey) return send(res, 503, { error: 'Cloud library is not configured yet. Add the Supabase environment settings to the Vercel project.' });
 
   try {
+    if (route[0] === 'signup' && route.length === 1 && req.method === 'POST') {
+      if (!allowSignup(req)) return send(res, 429, { error: 'Too many signup attempts. Try again in a minute.' });
+      const body = await requestBody(req);
+      const username = String(body.username || '').trim().toLowerCase();
+      if (!/^[a-z0-9_][a-z0-9_-]{2,31}$/.test(username))
+        return send(res, 400, { error: 'Use 3–32 letters, numbers, underscores or hyphens for your username.' });
+      if (typeof body.password !== 'string' || body.password.length < 8 || body.password.length > 128)
+        return send(res, 400, { error: 'Use a password between 8 and 128 characters.' });
+      if (!['personal', 'library'].includes(body.type)) return send(res, 400, { error: 'Choose an account type.' });
+      try {
+        await sb(c, '/auth/v1/admin/users', { method: 'POST', body: JSON.stringify({
+          email: accountAddress(username), password: body.password, email_confirm: true,
+          user_metadata: { username, account_type: body.type, plan: 'free' }
+        }) });
+      } catch (error) {
+        if ([400, 422, 409].includes(error.status)) return send(res, 409, { error: 'Username unavailable or password rejected. Try another username or password.' });
+        throw error;
+      }
+      return send(res, 201, { ok: true });
+    }
     if (route[0] === 'servers' && route[1] && route[2] === 'agent') {
       const server = await serverAuth(req, c, route[1]);
       if (req.method !== 'POST') return send(res, 405, { error: 'Method not allowed' });
@@ -248,8 +298,20 @@ module.exports = async function handler(req, res) {
     }
     if (route[0] === 'groups' && route.length === 1 && req.method === 'POST') {
       const body = await requestBody(req);
-      if (!['invite', 'accept', 'decline', 'remove'].includes(body.action))
+      if (!['add', 'invite', 'accept', 'decline', 'remove'].includes(body.action))
         return send(res, 400, { error: 'Invalid group action' });
+      if (body.action === 'add') {
+        const email = accountAddress(body.username);
+        if (!user.user_metadata || user.user_metadata.account_type !== 'library')
+          return send(res, 403, { error: 'Only Library admins can add borrowers.' });
+        const recipient = await findAuthAccount(c, email);
+        if (!recipient || !recipient.email_confirmed_at) return send(res, 404, { error: 'Account not found.' });
+        const invitation = await groupAction(c, user, 'invite', email);
+        const pending = invitation.sent.find(i => String(i.email).toLowerCase() === email);
+        if (!pending) return send(res, 409, { error: 'Could not add this account.' });
+        await groupAction(c, recipient, 'accept', null, pending.id);
+        return send(res, 200, await groupAction(c, user));
+      }
       if (body.action === 'invite' && (typeof body.email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email.trim()) || body.email.length > 254))
         return send(res, 400, { error: 'Enter a valid account email' });
       if (body.action !== 'invite' && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.id || ''))
