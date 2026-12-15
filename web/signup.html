@@ -7,6 +7,13 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f3f8fc;color:#29435d;font:16px/1.5 "Segoe UI",system-ui,sans-serif}header{padding:16px 24px;border-bottom:1px solid #d6e3ec}a{color:#386f99}header a{display:inline-flex;align-items:center;gap:10px;text-decoration:none;font-weight:700;color:inherit}img{width:36px;height:36px;border-radius:10px}main{max-width:500px;margin:48px auto;padding:28px;background:white;border:1px solid #d6e3ec;border-radius:20px;box-shadow:0 15px 40px #29435d15}h1{margin:0;letter-spacing:-.05em;font-size:36px}p{color:#526779}fieldset{border:0;padding:0;margin:20px 0}legend,label{font-weight:600}label.field{display:block;margin:14px 0}input[type=email],input[type=password]{display:block;width:100%;padding:12px;margin-top:5px;border:1px solid #b8cddd;border-radius:10px;font:inherit}label.option{display:flex;align-items:center;gap:10px;border:1px solid #d6e3ec;border-radius:10px;padding:12px;margin:8px 0}button{width:100%;border:0;border-radius:12px;padding:13px;background:#386f99;color:white;font:inherit;font-weight:700;cursor:pointer}button:disabled{opacity:.6}#status{overflow-wrap:anywhere}@media(max-width:550px){main{margin:20px 12px;padding:20px}}
 </style>
+<style>
+.field input{display:block;width:100%;padding:12px;margin-top:5px;border:1px solid #b8cddd;border-radius:10px;font:inherit;color:#29435d;background:#fff}
+.password-wrap{position:relative}
+.password-wrap input{padding-right:80px}
+#togglePassword{position:absolute;right:6px;top:7px;width:auto;padding:7px 10px;background:#edf5fa;color:#2f5e82;font-size:14px}
+.password-help{display:block;font-size:13px;font-weight:400;color:#526779;margin-top:4px}
+</style>
 </head>
 <body>
 <header><a href="/"><img src="/assets/icon-header.png" alt="">Sailing Books</a></header>
@@ -19,16 +26,26 @@
 <label class="option"><input type="radio" name="type" value="library"> Library</label>
 </fieldset>
 <label class="field">Username<input type="text" name="username" autocomplete="username" minlength="3" maxlength="32" pattern="[A-Za-z0-9_][A-Za-z0-9_-]{2,31}" required></label>
-<label class="field">Password<input type="password" name="password" autocomplete="new-password" minlength="8" maxlength="128" required></label>
+<div class="field"><label for="password">Password</label>
+<div class="password-wrap"><input id="password" type="password" name="password" autocomplete="new-password" minlength="8" maxlength="128" required>
+<button type="button" id="togglePassword" aria-pressed="false">Show</button></div>
+<span class="password-help">Choose your own password, at least 8 characters.</span></div>
 <button type="submit">Create account</button>
 <p id="status" role="status" aria-live="polite"></p>
 </form>
 </main>
 <script>
 const form=document.querySelector('#signup'), statusEl=document.querySelector('#status');
+const password=document.querySelector('#password'), toggle=document.querySelector('#togglePassword');
+toggle.addEventListener('click',()=>{
+  const visible=password.type==='password';
+  password.type=visible?'text':'password';
+  toggle.textContent=visible?'Hide':'Show';
+  toggle.setAttribute('aria-pressed',String(visible));
+});
 form.addEventListener('submit',async event=>{
   event.preventDefault();
-  const button=form.querySelector('button'), fields=new FormData(form);
+  const button=form.querySelector('button[type=submit]'), fields=new FormData(form);
   button.disabled=true; statusEl.textContent='Creating account…';
   try {
     const response=await fetch('/api/cloud/signup',{method:'POST',headers:{'Content-Type':'application/json'},

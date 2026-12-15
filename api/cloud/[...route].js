@@ -255,7 +255,11 @@ module.exports = async function handler(req, res) {
           user_metadata: { username, account_type: body.type, plan: 'free' }
         }) });
       } catch (error) {
-        if ([400, 422, 409].includes(error.status)) return send(res, 409, { error: 'Username unavailable or password rejected. Try another username or password.' });
+        if ([400, 422, 409].includes(error.status)) {
+          if (/password|weak/i.test(error.message)) return send(res, 400, { error: 'Password rejected by the authentication service. ' + error.message });
+          if (/already|registered|exists|duplicate/i.test(error.message)) return send(res, 409, { error: 'That username is already taken.' });
+          return send(res, 400, { error: 'Could not create the account. Check your username and password and try again.' });
+        }
         throw error;
       }
       return send(res, 201, { ok: true });
