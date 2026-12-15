@@ -4,6 +4,7 @@ const { Readable } = require('stream');
 
 const BUCKET = 'sailing-books';
 const QUOTA_BYTES = 1024 * 1024 * 1024;
+const LIBRARY_QUOTA_BYTES = 5 * QUOTA_BYTES;
 const EXTENSIONS = new Set(['epub', 'pdf', 'mp3', 'm4a', 'm4b', 'wav', 'ogg', 'opus', 'flac', 'aac']);
 
 function send(res, status, value) {
@@ -147,6 +148,20 @@ async function getBook(c, id, userId) {
   const rows = await sb(c, `/rest/v1/cloud_books?id=eq.${encodeURIComponent(id)}&user_id=eq.${encodeURIComponent(userId)}&select=*`);
   return rows && rows[0];
 }
+async function groupAction(c, user, action = 'list', email = null, id = null) {
+  return await sb(c, rpcPath('library_group_action'), {
+    method: 'POST', body: JSON.stringify({
+      p_user: user.id, p_library: user.user_metadata?.account_type === 'library',
+      p_action: action, p_email: email, p_id: id
+    })
+  });
+}
+async function readableBook(c, id, user) {
+  const own = await getBook(c, id, user.id);
+  if (own) return own;
+  const group = await groupAction(c, user);
+  return group.ownerId ? await getBook(c, id, group.ownerId) : null;
+}
 async function serverAuth(req, c, id) {
   const token = /^Bearer\s+(.+)$/i.exec(req.headers.authorization || '')?.[1] || '';
   if (!token || token.length > 160) throw Object.assign(new Error('Server is not paired'), { status: 401 });
@@ -223,6 +238,24 @@ module.exports = async function handler(req, res) {
     }
 
     const { user, isAdmin } = await requireUser(req, c);
+    if (route[0] === 'groups' && route.length === 1 && req.method === 'GET') {
+      const group = await groupAction(c, user);
+      let books = [];
+      if (group.ownerId) {
+        books = await sb(c, `/rest/v1/cloud_books?user_id=eq.${group.ownerId}&status=eq.ready&select=id,title,author,file_name,book_type,size_bytes,created_at&order=created_at.desc`);
+      }
+      return send(res, 200, { ...group, books: books || [] });
+    }
+    if (route[0] === 'groups' && route.length === 1 && req.method === 'POST') {
+      const body = await requestBody(req);
+      if (!['invite', 'accept', 'decline', 'remove'].includes(body.action))
+        return send(res, 400, { error: 'Invalid group action' });
+      if (body.action === 'invite' && (typeof body.email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email.trim()) || body.email.length > 254))
+        return send(res, 400, { error: 'Enter a valid account email' });
+      if (body.action !== 'invite' && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.id || ''))
+        return send(res, 400, { error: 'Invalid invitation or member' });
+      return send(res, 200, await groupAction(c, user, body.action, body.email?.trim().toLowerCase() || null, body.id || null));
+    }
     if (route[0] === 'me' && req.method === 'GET') {
       await cleanExpiredUploads(c, user.id);
       const rows = await sb(c, `/rest/v1/cloud_books?user_id=eq.${user.id}&status=in.(pending,ready)&select=size_bytes,status,created_at`);
@@ -230,7 +263,8 @@ module.exports = async function handler(req, res) {
         const active = row.status === 'ready' || (row.status === 'pending' && Date.now() - Date.parse(row.created_at) < 24 * 60 * 60 * 1000);
         return sum + (active ? Number(row.size_bytes || 0) : 0);
       }, 0);
-      return send(res, 200, { user: { id: user.id, email: user.email, accountType: user.user_metadata?.account_type || 'personal' }, plan: 'free', isAdmin, quotaBytes: isAdmin ? null : QUOTA_BYTES, usedBytes });
+      const quota = user.user_metadata?.account_type === 'library' ? LIBRARY_QUOTA_BYTES : QUOTA_BYTES;
+      return send(res, 200, { user: { id: user.id, email: user.email, accountType: user.user_metadata?.account_type || 'personal' }, plan: 'free', isAdmin, quotaBytes: isAdmin && user.user_metadata?.account_type !== 'library' ? null : quota, usedBytes });
     }
     if (route[0] === 'books' && route.length === 1 && req.method === 'GET') {
       const books = await sb(c, `/rest/v1/cloud_books?user_id=eq.${user.id}&status=eq.ready&select=id,title,author,file_name,book_type,size_bytes,created_at&order=created_at.desc`);
@@ -258,7 +292,7 @@ module.exports = async function handler(req, res) {
           p_user_id: user.id, p_book_id: id, p_file_name: fileName,
           p_book_type: ext === 'epub' ? 'epub' : ext === 'pdf' ? 'pdf' : 'audio',
           p_size_bytes: bytes, p_storage_path: storagePath,
-          p_quota_bytes: isAdmin ? null : QUOTA_BYTES
+          p_quota_bytes: user.user_metadata?.account_type === 'library' ? LIBRARY_QUOTA_BYTES : isAdmin ? null : QUOTA_BYTES
         })
       });
       return send(res, 201, { book: Array.isArray(reserved) ? reserved[0] : reserved, storagePath, bucket: BUCKET });
@@ -274,12 +308,12 @@ module.exports = async function handler(req, res) {
       return send(res, 200, { ok: true });
     }
     if (route[0] === 'books' && route[1] && route[2] === 'download' && req.method === 'GET') {
-      const book = await getBook(c, route[1], user.id);
+      const book = await readableBook(c, route[1], user);
       if (!book || book.status !== 'ready') return send(res, 404, { error: 'Book not found' });
       return send(res, 200, { url: await signedUrl(c, book.storage_path) });
     }
     if (route[0] === 'books' && route[1] && route[2] === 'file' && req.method === 'GET') {
-      const book = await getBook(c, route[1], user.id);
+      const book = await readableBook(c, route[1], user);
       if (!book || book.status !== 'ready') return send(res, 404, { error: 'Book not found' });
       const response = await sbResponse(c, `/storage/v1/object/${encodeURIComponent(BUCKET)}/${encodePath(book.storage_path)}`);
       const ext = String(book.file_name || '').split('.').pop().toLowerCase();

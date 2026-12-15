@@ -24,6 +24,16 @@
 <script src="../node_modules/pdfjs-dist/build/pdf.js"></script>
 </head>
 <body>
+<!-- Key out white image pixels so the active reader background shows through. -->
+<svg width="0" height="0" aria-hidden="true" style="position:absolute;pointer-events:none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <filter id="reader-white-key" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -.3333 -.3333 -.3334 0 1" result="whiteDistance" />
+      <feComponentTransfer in="whiteDistance" result="mask"><feFuncA type="linear" slope="20" /></feComponentTransfer>
+      <feComposite in="SourceGraphic" in2="mask" operator="in" />
+    </filter>
+  </defs>
+</svg>
 <div id="app">
   <!-- ===== Top bar ===== -->
   <header id="topbar">
@@ -37,9 +47,14 @@
       <span id="accountPlanPill" class="account-plan-pill hidden"></span>
     </div>
     <div class="search-wrap">
-      <input id="searchInput" type="search" placeholder="Search books…" autocomplete="off" />
+      <input id="searchInput" type="search" placeholder="Search" autocomplete="off" />
     </div>
     <button id="btnSettings" class="topbar-btn" title="Settings" aria-label="Settings">&#9881;&#xfe0e;</button>
+    <div id="windowControls" aria-label="Window controls">
+      <button id="windowMinimize" type="button" aria-label="Minimize" title="Minimize"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h12" /></svg></button>
+      <button id="windowMaximize" type="button" aria-label="Maximize" title="Maximize"><svg class="maximize-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 2.5h11v11h-11z" /></svg><svg class="restore-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 4.5v-2h8v8h-2M2.5 5.5h8v8h-8z" /></svg></button>
+      <button id="windowClose" type="button" aria-label="Close to notification area" title="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" /></svg></button>
+    </div>
   </header>
 
   <!-- ===== Settings ===== -->
@@ -77,6 +92,10 @@
           </div>
           <select id="themeBgSelect" class="hidden" aria-hidden="true" tabindex="-1"></select>
         </div>
+        <label class="set-row">
+          <span>Blend white in images</span>
+          <input id="setImageBlend" type="checkbox" checked />
+        </label>
       </section>
       <section class="set-block">
         <h3 class="set-label">Reading</h3>
@@ -219,6 +238,19 @@
     </section>
     <div id="cloudUploadStatus" class="cloud-message" role="status"></div>
     <section class="online-books-section"><div class="section-line"><h2>Your books</h2><button id="cloudRefresh" class="btn small ghost" type="button">Refresh</button></div><div id="onlineBooks" class="online-books"><div class="online-empty">Sign in to see your online books.</div></div></section>
+    <section id="libraryGroups" class="servers-section hidden">
+      <div class="section-line"><h2>Groups</h2></div>
+      <form id="groupInviteForm" class="server-register hidden">
+        <input id="groupEmail" type="email" required placeholder="Account email" aria-label="Account email"/>
+        <button class="btn" type="submit">Create invitation</button>
+      </form>
+      <div id="groupStatus" class="cloud-message" role="status"></div>
+      <div id="groupMembers" class="server-list"></div>
+    </section>
+    <section id="borrowedBooksSection" class="online-books-section hidden">
+      <div class="section-line"><h2>Library books</h2></div>
+      <div id="borrowedBooks" class="online-books"></div>
+    </section>
     <section class="servers-section">
       <div class="section-line"><div><div class="eyebrow">CONNECTED COMPUTERS</div><h2>Other computers</h2></div><div class="server-head-actions"><button id="cloudServerRefresh" class="btn small ghost" type="button">Refresh</button></div></div>
       <p class="section-copy">Computers running Sailing Books that are connected to this account.</p>
@@ -236,24 +268,26 @@
         <div id="readerTitle">Untitled</div>
         <div id="readerMeta"></div>
       </div>
-      <div id="readerControls">
-        <div class="font-group" id="epubFontControls">
-          <button class="icon-btn" id="btnFontDec" title="Smaller text (or Ctrl + scroll)">A−</button>
-          <span id="fontSizeLabel">18px</span>
-          <button class="icon-btn" id="btnFontInc" title="Larger text (or Ctrl + scroll)">A+</button>
+      <div id="readerActions">
+        <div id="readerControls">
+          <div class="font-group" id="epubFontControls">
+            <button class="icon-btn" id="btnFontDec" title="Smaller text (or Ctrl + scroll)">A−</button>
+            <span id="fontSizeLabel">18px</span>
+            <button class="icon-btn" id="btnFontInc" title="Larger text (or Ctrl + scroll)">A+</button>
+          </div>
+          <div class="font-group hidden" id="pdfControls">
+            <button class="icon-btn" id="btnPdfPrev" title="Previous page">‹ Prev</button>
+            <span id="pdfPageLabel">1 / 1</span>
+            <button class="icon-btn" id="btnPdfNext" title="Next page">Next ›</button>
+            <button class="icon-btn" id="btnPdfZoomOut" title="Zoom out">−</button>
+            <span id="pdfZoomLabel">100%</span>
+            <button class="icon-btn" id="btnPdfZoomIn" title="Zoom in">+</button>
+            <button class="icon-btn" id="btnPdfFit" title="Fit page to width">Fit</button>
+          </div>
         </div>
-        <div class="font-group hidden" id="pdfControls">
-          <button class="icon-btn" id="btnPdfPrev" title="Previous page">‹ Prev</button>
-          <span id="pdfPageLabel">1 / 1</span>
-          <button class="icon-btn" id="btnPdfNext" title="Next page">Next ›</button>
-          <button class="icon-btn" id="btnPdfZoomOut" title="Zoom out">−</button>
-          <span id="pdfZoomLabel">100%</span>
-          <button class="icon-btn" id="btnPdfZoomIn" title="Zoom in">+</button>
-          <button class="icon-btn" id="btnPdfFit" title="Fit page to width">Fit</button>
-        </div>
+        <button id="btnClean" class="icon-btn" title="Hide the controls — tap the page to bring them back">Clean</button>
+        <button id="btnFullscreen" class="icon-btn" title="Fullscreen (F11)">Full</button>
       </div>
-      <button id="btnClean" class="icon-btn" title="Hide the controls — tap the page to bring them back">Clean</button>
-      <button id="btnFullscreen" class="icon-btn" title="Fullscreen (F11)">Full</button>
     </header>
 
     <!-- Chapter / view navigation (EPUB + audiobooks with chapters) -->

@@ -11,6 +11,7 @@
   let books = [];
   let servers = [];
   let account = null;
+  let isBorrower = false;
   // The plan of the account signed in right now, so the badge beside the name
   // is right from the moment it is chosen rather than whenever the server
   // next answers.
@@ -274,7 +275,7 @@
     const email = account?.user?.email || '';
     if (btn) btn.textContent = email ? email.split('@')[0] : 'Sign in';
     $('#cloudIdentity').textContent = email || '';
-    const accountType = account?.user?.accountType === 'library' ? 'Library' : 'Personal';
+    const accountType = isBorrower ? 'Borrower' : account?.user?.accountType === 'library' ? 'Library' : 'Personal';
     const identity = $('#cloudIdentity');
     if (identity) {
       identity.textContent = email;
@@ -509,22 +510,71 @@
     $('#quotaText').textContent = quota == null ? humanBytes(used) + ' used · unlimited' : `${humanBytes(used)} of ${humanBytes(quota)} used`;
     $('#quotaBar').style.width = quota == null ? '4%' : Math.min(100, used / Math.max(1, quota) * 100) + '%';
   }
-  function renderBooks() {
-    const host = $('#onlineBooks');
+  function renderBooks(list = books, host = $('#onlineBooks'), readOnly = false) {
     if (!host) return;
     host.replaceChildren();
-    if (!books.length) { host.innerHTML = '<div class="online-empty">Your online shelf is ready for its first book.</div>'; return; }
-    for (const book of books) {
+    if (!list.length) { host.innerHTML = '<div class="online-empty">Your online shelf is ready for its first book.</div>'; return; }
+    for (const book of list) {
       const card = document.createElement('article');
       card.className = 'online-book-card';
       const extension = ext(book.file_name).toUpperCase();
       card.innerHTML = `<div class="online-book-icon">${book.book_type === 'audio' ? '♫' : book.book_type === 'pdf' ? '▤' : '▧'}</div>
         <div class="online-book-info"><strong title="${esc(book.title || book.file_name)}">${esc(book.title || book.file_name)}</strong><small>${esc(book.author || extension)} · ${humanBytes(book.size_bytes)}</small></div>
-        <div class="online-book-actions"><button type="button" data-action="download">Download</button><button type="button" data-action="delete">Remove</button></div>`;
+        <div class="online-book-actions"><button type="button" data-action="download">Download</button>${readOnly ? '' : '<button type="button" data-action="delete">Remove</button>'}</div>`;
       card.querySelector('[data-action="download"]').onclick = () => downloadBook(book);
-      card.querySelector('[data-action="delete"]').onclick = () => removeBook(book);
+      if (!readOnly) card.querySelector('[data-action="delete"]').onclick = () => removeBook(book);
       host.appendChild(card);
     }
+  }
+  async function groupRequest(action, data = {}) {
+    return await api('/groups', { method: 'POST', body: JSON.stringify({ action, ...data }) });
+  }
+  async function renderGroups() {
+    const group = await api('/groups');
+    const panel = $('#libraryGroups'), members = $('#groupMembers');
+    const borrower = !!group.ownerId;
+    isBorrower = borrower;
+    updateAccountButton();
+    panel.classList.toggle('hidden', !group.isAdmin && !borrower && !group.received.length);
+    $('#groupInviteForm').classList.toggle('hidden', !group.isAdmin);
+    $('#borrowedBooksSection').classList.toggle('hidden', !borrower);
+    $('#onlineBooks').closest('section').classList.toggle('hidden', borrower);
+    $('.online-upload').classList.toggle('hidden', borrower);
+    if (borrower) renderBooks(group.books, $('#borrowedBooks'), true);
+    members.replaceChildren();
+    const row = (label, role, actions = []) => {
+      const item = document.createElement('div');
+      item.className = 'server-card';
+      const name = document.createElement('span');
+      name.textContent = label + ' · ' + role;
+      item.appendChild(name);
+      for (const [text, action, id] of actions) {
+        const button = document.createElement('button');
+        button.className = 'btn small ghost'; button.textContent = text;
+        button.onclick = async () => {
+          try { await groupRequest(action, { id }); await refreshOnline(); }
+          catch (error) { setMessage('#groupStatus', error.message, 'bad'); }
+        };
+        item.appendChild(button);
+      }
+      members.appendChild(item);
+      return item;
+    };
+    if (group.isAdmin) {
+      row(account?.user?.email || '', 'admin');
+      for (const member of group.members) row(member.email, 'borrower', [['Remove', 'remove', member.id]]);
+      for (const invite of group.sent) {
+        const item = row(invite.email, 'invitation pending', [['Cancel', 'remove', invite.id]]);
+        const link = document.createElement('a');
+        link.textContent = 'Email invitation';
+        link.target = '_blank';
+        link.href = 'mailto:' + encodeURIComponent(invite.email) + '?subject=' + encodeURIComponent('Sailing Books group invitation') +
+          '&body=' + encodeURIComponent('You have been invited to a Sailing Books group. Sign in to the app to accept the invitation.');
+        item.appendChild(link);
+      }
+    }
+    if (borrower) row(account?.user?.email || '', 'borrower');
+    for (const invite of group.received) row(invite.email, 'invited you', [['Accept', 'accept', invite.id], ['Decline', 'decline', invite.id]]);
   }
   async function renderServers() {
     const host = $('#serverList');
@@ -554,6 +604,10 @@
     account = usage;
     books = listing.books || [];
     renderQuota(); renderBooks(); updateAccountButton();
+    await renderGroups().catch(error => {
+      setMessage('#groupStatus', 'Groups unavailable. ' + error.message, 'bad');
+      if (account?.user?.accountType === 'library') $('#libraryGroups').classList.remove('hidden');
+    });
     await renderServers();
   }
   async function uploadOne(item) {
@@ -746,6 +800,16 @@ async function downloadBook(book) {
       } finally { btn.disabled = false; }
     };
     $('#cloudAuthForm').addEventListener('submit', submitAuth);
+    $('#groupInviteForm').addEventListener('submit', async event => {
+      event.preventDefault();
+      const input = $('#groupEmail');
+      try {
+        await groupRequest('invite', { email: input.value.trim() });
+        input.value = '';
+        await renderGroups();
+        setMessage('#groupStatus', 'Invitation created. Use Email invitation to send it by email.', 'good');
+      } catch (error) { setMessage('#groupStatus', error.message, 'bad'); }
+    });
     $('#cloudFileInput').addEventListener('change', handleUpload);
     $('#cloudRefresh').onclick = () => refreshOnline().catch(error => setMessage('#cloudUploadStatus', error.message, 'bad'));
     $('#cloudServerRefresh').onclick = () => renderServers().catch(error => setMessage('#cloudUploadStatus', error.message, 'bad'));
