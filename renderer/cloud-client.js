@@ -6,7 +6,11 @@
   const $ = (selector) => document.querySelector(selector);
   const enc = encodeURIComponent;
   const displayAccount = value => String(value || '').replace(/@users\.sailingbooks\.invalid$/i, '');
-  const loginAddress = value => value.includes('@') ? value : value.toLowerCase() + '@users.sailingbooks.invalid';
+  const loginAddress = value => {
+    const username = value.trim().toLowerCase();
+    if (!/^[a-z0-9_-]{1,32}$/.test(username)) throw new Error('Enter your username, not your email address.');
+    return username + '@users.sailingbooks.invalid';
+  };
   let cloudConfig = null;
   let session = null;
   let isSignup = false;
@@ -466,18 +470,19 @@
   }
   async function submitAuth(event) {
     event.preventDefault();
-    const email = $('#cloudEmail').value.trim(), password = $('#cloudPassword').value;
+    const username = $('#cloudUsername').value.trim(), password = $('#cloudPassword').value;
     const submit = $('#cloudAuthSubmit');
     submit.disabled = true;
     setMessage('#cloudAuthError', 'Connecting…');
     try {
-      const data = await authCall('token?grant_type=password', { email: loginAddress(email), password });
+      const email = loginAddress(username);
+      const data = await authCall('token?grant_type=password', { email, password });
       if (!data.access_token) {
         // The address is not confirmed yet, so the account is not finished. Go
         // back to the sign-in form and say plainly what is being waited for,
         // rather than leaving the person on a sign-up form they have finished.
         showAuthMode(false);
-        setMessage('#cloudAuthError', 'We sent a verification link to ' + email + '. Sign in once you have clicked it.', 'good');
+        setMessage('#cloudAuthError', 'Check your username and password, then try again.', 'bad');
         return;
       }
       // The address is kept on the session: the badge beside the name is looked up
