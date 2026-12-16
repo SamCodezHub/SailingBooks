@@ -1,10 +1,12 @@
-const { app, BrowserWindow, ipcMain, dialog, shell, safeStorage } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, safeStorage, Tray, Menu } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
 let cloudAgentStarted = false;
 let cloudServerRuntime = null;
 let mainWindow = null;
+let tray = null;
+let isQuitting = false;
 
 function agentFile() { return path.join(app.getPath('userData'), 'cloud-server-agent.json'); }
 function cloudSessionFile() { return path.join(app.getPath('userData'), 'cloud-session.bin'); }
@@ -51,16 +53,27 @@ const MAIN_WINDOW_OPTS = {
   autoHideMenuBar: true,
   // window/taskbar icon (Windows also picks this up from the exe resource)
   icon: path.join(__dirname, 'assets', 'icon.png'),
-  // One bar instead of two: the app draws the title bar, and Windows keeps its
-  // own window buttons on top of the right-hand end of it, which is what Chrome
-  // does. The colour is transparent so the app bar shows through, and the
-  // renderer tells Windows which symbol colour matches the theme in use.
-  // macOS keeps its own title bar, since its window buttons sit on the left.
+  // Windows uses the app's custom controls so hover and close-to-tray behavior
+  // remain under app control. Other platforms keep their native title controls.
   ...(process.platform === 'darwin' ? {} : {
     titleBarStyle: 'hidden',
-    titleBarOverlay: { color: '#00000000', symbolColor: '#1a1a1a', height: 62 }
+    ...(process.platform === 'win32' ? {} : { titleBarOverlay: { color: '#00000000', symbolColor: '#1a1a1a', height: 62 } })
   })
 };
+
+// Custom Windows title-bar controls and their state.
+ipcMain.handle('window-control', (event, action) => {
+  const win = BrowserWindow.fromWebContents(event.sender);
+  if (!win || process.platform !== 'win32') return false;
+  if (action === 'minimize') win.minimize();
+  else if (action === 'maximize') { if (win.isMaximized()) win.unmaximize(); else win.maximize(); }
+  else if (action === 'close') { win.hide(); createTray(); }
+  return true;
+});
+ipcMain.handle('get-window-state', (event) => {
+  const win = BrowserWindow.fromWebContents(event.sender);
+  return win ? { focused: win.isFocused(), maximized: win.isMaximized() } : { focused: false, maximized: false };
+});
 
 // The window buttons live on our bar, so they have to be told what colour to be.
 ipcMain.handle('set-title-bar-overlay', (event, options) => {
@@ -111,6 +124,24 @@ function createWindow() {
     }
   });
   mainWindow = win;
+  if (process.platform === 'win32') {
+    win.on('close', (event) => {
+      if (isQuitting) return;
+      event.preventDefault();
+      win.hide();
+      createTray();
+    });
+  }
+  const sendWindowState = () => {
+    if (!win.isDestroyed() && !win.webContents.isDestroyed()) {
+      win.webContents.send('window-state', { focused: win.isFocused(), maximized: win.isMaximized() });
+    }
+  };
+  win.on('maximize', sendWindowState);
+  win.on('unmaximize', sendWindowState);
+  win.on('focus', sendWindowState);
+  win.on('blur', sendWindowState);
+  win.webContents.on('did-finish-load', sendWindowState);
   win.on('closed', () => { if (mainWindow === win) mainWindow = null; });
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
   // Open external links in browser
@@ -121,13 +152,35 @@ function createWindow() {
   return win;
 }
 
+function showMainWindow() {
+  if (!mainWindow || mainWindow.isDestroyed()) mainWindow = createWindow();
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.show();
+  mainWindow.focus();
+}
+
+function createTray() {
+  if (process.platform !== 'win32' || tray) return;
+  tray = new Tray(path.join(__dirname, 'assets', 'icon.ico'));
+  tray.setToolTip('Sailing Books');
+  tray.setContextMenu(Menu.buildFromTemplate([
+    { label: 'Open Sailing Books', click: showMainWindow },
+    { type: 'separator' },
+    { label: 'Quit Sailing Books', click: () => app.quit() }
+  ]));
+  tray.on('click', showMainWindow);
+  tray.on('double-click', showMainWindow);
+}
+
 app.whenReady().then(() => {
   libraryDir();
   const agent = readAgentConfig();
   if (agent) startCloudServerAgent(agent);
+  createTray();
   createWindow();
   app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+    if (process.platform === 'darwin' && BrowserWindow.getAllWindows().length === 0) createWindow();
+    else if (process.platform === 'win32') showMainWindow();
   });
 });
 
@@ -136,7 +189,13 @@ process.on('sb-cloud-instance-added', (book) => {
 });
 
 app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') app.quit();
+  // On Windows the tray menu is the explicit quit path; closing the window
+  // only hides it so the paired library service stays available.
+  if (process.platform === 'darwin') app.quit();
+});
+app.on('before-quit', () => {
+  isQuitting = true;
+  if (tray) { tray.destroy(); tray = null; }
 });
 
 // ---- IPC ----
