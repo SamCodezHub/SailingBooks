@@ -1243,3 +1243,26 @@ body.window-inactive #topbar, body.window-inactive #readerBar {
   #searchInput { width:100%; max-width:240px; margin:0; }
   .topbar-brand { align-self: center; }
 }
+
+
+/* Narrow desktop windows must keep app controls clear of the Windows caption buttons. */
+@media (max-width:760px) {
+  html[data-window-controls="custom"] #topbar {
+    padding-right: calc(10px + var(--caption-reserve));
+  }
+}
+@media (max-width:560px) {
+  html[data-window-controls="custom"] #topbar {
+    padding-right: calc(12px + var(--caption-reserve));
+  }
+  html[data-window-controls="custom"] .account-group {
+    min-width: 0;
+    max-width: 100%;
+    margin-right: 0;
+  }
+  html[data-window-controls="custom"] .account-btn {
+    max-width: 118px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
