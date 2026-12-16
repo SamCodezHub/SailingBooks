@@ -5,6 +5,10 @@ on:
     branches: [main]
     paths:
       - .github/workflows/publish-1.0.7.yml
+      - main.js
+      - preload.js
+      - renderer/renderer.js
+      - renderer/styles.css
   workflow_dispatch:
 
 permissions:
