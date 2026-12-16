@@ -1,6 +1,10 @@
 const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
 contextBridge.exposeInMainWorld('api', {
+  platform: process.platform,
+  windowControl: (action) => ipcRenderer.invoke('window-control', action),
+  getWindowState: () => ipcRenderer.invoke('get-window-state'),
+  onWindowState: (callback) => ipcRenderer.on('window-state', (_event, state) => callback(state)),
   getLibraryDir: () => ipcRenderer.invoke('get-library-dir'),
   saveCloudBook: (fileName, bytes, cloudBookId) => ipcRenderer.invoke('save-cloud-book', { fileName, bytes, cloudBookId }),
   getCloudSession: () => ipcRenderer.invoke('get-cloud-session'),
