@@ -13,6 +13,8 @@
   };
   let cloudConfig = null;
   let session = null;
+  let savedAccounts = [];
+  let activeAccountKey = '';
   let isSignup = false;
   let books = [];
   let servers = [];
@@ -118,13 +120,70 @@
     if (!window.api?.mode && window.api?.getCloudSession) return await window.api.getCloudSession();
     try { return JSON.parse(localStorage.getItem(ACCOUNT_KEY) || 'null'); } catch { return null; }
   }
-  async function sessionSave(value) {
-    session = value || null;
+  function accountKey(value) {
+    return String(value?.username || displayAccount(value?.email || value?.user?.email || '')).trim().toLowerCase();
+  }
+  async function persistAccounts() {
+    const state = { sailingBooksAccounts: 1, active: activeAccountKey, accounts: savedAccounts };
     if (!window.api?.mode && window.api?.saveCloudSession) {
-      await window.api.saveCloudSession(session);
+      await window.api.saveCloudSession(state);
       return;
     }
-    try { if (session) localStorage.setItem(ACCOUNT_KEY, JSON.stringify(session)); else localStorage.removeItem(ACCOUNT_KEY); } catch {}
+    try { localStorage.setItem(ACCOUNT_KEY, JSON.stringify(state)); } catch {}
+  }
+  async function sessionSave(value) {
+    session = value || null;
+    if (session) {
+      const key = accountKey(session);
+      if (key) {
+        session.username ||= key;
+        const index = savedAccounts.findIndex(item => accountKey(item) === key);
+        if (index < 0) savedAccounts.push(session);
+        else savedAccounts[index] = session;
+        activeAccountKey = key;
+      }
+    } else if (activeAccountKey) {
+      savedAccounts = savedAccounts.filter(item => accountKey(item) !== activeAccountKey);
+      activeAccountKey = savedAccounts[0] ? accountKey(savedAccounts[0]) : '';
+    }
+    await persistAccounts();
+    renderAccountSwitcher();
+  }
+  function renderAccountSwitcher() {
+    const select = $('#accountSwitcher');
+    if (!select) return;
+    select.replaceChildren();
+    for (const item of savedAccounts) {
+      const key = accountKey(item);
+      const option = document.createElement('option');
+      option.value = key;
+      option.textContent = item.username || displayAccount(item.email || item.user?.email) || key;
+      select.appendChild(option);
+    }
+    select.value = activeAccountKey;
+    select.classList.toggle('hidden', savedAccounts.length < 2);
+    select.disabled = savedAccounts.length < 2;
+  }
+  async function activateAccount(key) {
+    const selected = savedAccounts.find(item => accountKey(item) === key);
+    if (!selected || key === activeAccountKey) return;
+    if (session) {
+      const oldIndex = savedAccounts.findIndex(item => accountKey(item) === activeAccountKey);
+      if (oldIndex >= 0) savedAccounts[oldIndex] = session;
+    }
+    session = selected;
+    activeAccountKey = key;
+    account = null; books = []; servers = []; isBorrower = false;
+    await persistAccounts();
+    renderAccountSwitcher();
+    updateAccountButton();
+    setPage('online');
+    try {
+      await refreshOnline();
+      setMessage('#cloudUploadStatus', 'Switched account.', 'good');
+    } catch (error) {
+      setMessage('#cloudUploadStatus', error.message, 'bad');
+    }
   }
   function setPage(page) {
     // Asking for the local library only leads away when there is no library here.
@@ -487,7 +546,7 @@
       }
       // The address is kept on the session: the badge beside the name is looked up
       // by it, and Supabase's token reply does not always carry one.
-      await sessionSave({ ...data, email: data.email || email, expires_at: Date.now() + Number(data.expires_in || 3600) * 1000 });
+      await sessionSave({ ...data, username: data.user?.user_metadata?.username || username, email: data.email || email, expires_at: Date.now() + Number(data.expires_in || 3600) * 1000 });
       $('#cloudPassword').value = '';
 
       // Signed in. An account without a plan has not finished setting up, so the
@@ -538,6 +597,7 @@
   }
   async function renderGroups() {
     const group = await api('/groups');
+    setMessage('#groupStatus', '', '');
     const panel = $('#libraryGroups'), members = $('#groupMembers');
     const borrower = !!group.ownerId;
     isBorrower = borrower;
@@ -606,6 +666,11 @@
     books = listing.books || [];
     renderQuota(); renderBooks(); updateAccountButton();
     await renderGroups().catch(error => {
+      if (!session?.access_token) {
+        $('#libraryGroups').classList.add('hidden');
+        setMessage('#groupStatus', '', '');
+        return;
+      }
       setMessage('#groupStatus', 'Groups unavailable. ' + error.message, 'bad');
       if (account?.user?.accountType === 'library') $('#libraryGroups').classList.remove('hidden');
     });
@@ -754,6 +819,15 @@ async function downloadBook(book) {
   async function signOut() {
     try { if (session?.access_token) await authCall('logout', {}, session.access_token); } catch {}
     await sessionSave(null); account = null; currentPlan = null; books = []; updateAccountButton();
+    if (savedAccounts.length) {
+      session = savedAccounts[0];
+      activeAccountKey = accountKey(session);
+      await persistAccounts();
+      renderAccountSwitcher();
+      updateAccountButton();
+      setPage('online');
+      return;
+    }
     setPage(hostedLanding ? 'landing' : 'local');
     if (hostedLanding) showAuthMode(false);
   }
@@ -769,7 +843,19 @@ async function downloadBook(book) {
     // or the file is unreadable, and an await that rejects here would stop every
     // line below from running - leaving a sign-in form that renders but does
     // nothing when pressed. A failed read just means "not signed in".
-    session = await sessionRead().catch(() => null);
+    const storedSession = await sessionRead().catch(() => null);
+    if (storedSession?.sailingBooksAccounts === 1 && Array.isArray(storedSession.accounts)) {
+      savedAccounts = storedSession.accounts.filter(item => item?.access_token && accountKey(item));
+      activeAccountKey = storedSession.active || '';
+      session = savedAccounts.find(item => accountKey(item) === activeAccountKey) || savedAccounts[0] || null;
+      activeAccountKey = session ? accountKey(session) : '';
+    } else if (storedSession?.access_token) {
+      session = storedSession;
+      savedAccounts = [storedSession];
+      activeAccountKey = accountKey(storedSession);
+      await persistAccounts();
+    }
+    renderAccountSwitcher();
     // Where there is a library, both places are worth offering and the app opens on
     // its own; where there is not, the online shelf is the page.
     if (hasLocalLibrary()) {
@@ -816,6 +902,15 @@ async function downloadBook(book) {
     $('#cloudServerRefresh').onclick = () => renderServers().catch(error => setMessage('#cloudUploadStatus', error.message, 'bad'));
     $('#serverRegisterForm').addEventListener('submit', registerServer);
     $('#cloudSignOut').onclick = signOut;
+    $('#cloudAddAccount').onclick = () => {
+      setMessage('#cloudAuthError', '');
+      $('#cloudUsername').value = '';
+      $('#cloudPassword').value = '';
+      showAuthMode(false);
+      setPage('landing');
+      $('#cloudUsername').focus();
+    };
+    $('#accountSwitcher').addEventListener('change', event => activateAccount(event.target.value));
     updateAccountButton();
     showAuthMode(false);
     if (!window.api?.mode) {

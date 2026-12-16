@@ -226,7 +226,7 @@
   <main id="onlineLibraryView" class="hidden">
     <section class="online-heading">
       <div><div class="eyebrow">YOUR PRIVATE SHELF</div><h1>Online Library</h1><p>Keep your books available wherever you sign in.</p></div>
-      <div class="online-account"><span id="cloudIdentity"></span><button id="cloudSignOut" class="btn small ghost" type="button">Sign out</button></div>
+      <div class="online-account"><span id="cloudIdentity"></span><select id="accountSwitcher" class="btn small ghost hidden" aria-label="Switch account"></select><button id="cloudAddAccount" class="btn small ghost" type="button">Add account</button><button id="cloudSignOut" class="btn small ghost" type="button">Sign out</button></div>
     </section>
     <section class="quota-card">
       <div class="quota-copy"><strong id="quotaLabel">Storage</strong><span id="quotaText">Sign in to view storage</span></div>
@@ -244,7 +244,7 @@
         <input id="groupEmail" type="text" required placeholder="Username or existing email" aria-label="Account username"/>
         <button class="btn" type="submit">Add account</button>
       </form>
-      <div id="groupStatus" class="cloud-message" role="status"></div>
+      <div id="groupStatus" class="cloud-message hidden" role="status"></div>
       <div id="groupMembers" class="server-list"></div>
     </section>
     <section id="borrowedBooksSection" class="online-books-section hidden">
