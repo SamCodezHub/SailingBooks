@@ -120,6 +120,11 @@
     if (!window.api?.mode && window.api?.getCloudSession) return await window.api.getCloudSession();
     try { return JSON.parse(localStorage.getItem(ACCOUNT_KEY) || 'null'); } catch { return null; }
   }
+  function activeStoredSession(value) {
+    if (value?.sailingBooksAccounts !== 1 || !Array.isArray(value.accounts)) return value;
+    const key = activeAccountKey || value.active;
+    return value.accounts.find(item => accountKey(item) === key) || value.accounts[0] || null;
+  }
   function accountKey(value) {
     return String(value?.username || displayAccount(value?.email || value?.user?.email || '')).trim().toLowerCase();
   }
@@ -201,7 +206,10 @@
     $('#btnAccount')?.classList.toggle('hidden', page === 'landing');
     $('#navLocalLibrary')?.classList.toggle('active', page === 'local');
     $('#navOnlineLibrary')?.classList.toggle('active', page === 'online');
-    if (page === 'online' && session) refreshOnline().catch((error) => setMessage('#cloudUploadStatus', error.message, 'bad'));
+  }
+  function openOnline() {
+    setPage('online');
+    if (session) refreshOnline().catch(error => setMessage('#cloudUploadStatus', error.message, 'bad'));
   }
   async function loadConfig() {
     if (cloudConfig) return cloudConfig;
@@ -235,7 +243,7 @@
     return data;
   }
   async function rotateToken() {
-    const latest = await sessionRead();
+    const latest = activeStoredSession(await sessionRead());
     if (latest?.refresh_token && latest.refresh_token !== session?.refresh_token && Number(latest.expires_at || 0) >= Date.now() + 30000) {
       session = latest;
       return session;
@@ -250,7 +258,7 @@
     refreshPromise = (async () => {
       try {
         const runWithLock = async () => {
-          const latest = await sessionRead();
+          const latest = activeStoredSession(await sessionRead());
           if (latest?.refresh_token && latest.refresh_token !== session?.refresh_token && Number(latest.expires_at || 0) >= Date.now() + 30000) {
             session = latest;
             return session;
@@ -666,6 +674,9 @@
     books = listing.books || [];
     renderQuota(); renderBooks(); updateAccountButton();
     await renderGroups().catch(error => {
+      // Never leave a previous account's borrower/admin rows visible when a
+      // parallel refresh or a token rotation makes this request fail.
+      $('#groupMembers')?.replaceChildren();
       if (!session?.access_token) {
         $('#libraryGroups').classList.add('hidden');
         setMessage('#groupStatus', '', '');
@@ -825,7 +836,7 @@ async function downloadBook(book) {
       await persistAccounts();
       renderAccountSwitcher();
       updateAccountButton();
-      setPage('online');
+      openOnline();
       return;
     }
     setPage(hostedLanding ? 'landing' : 'local');
@@ -860,9 +871,9 @@ async function downloadBook(book) {
     // its own; where there is not, the online shelf is the page.
     if (hasLocalLibrary()) {
       $('#navLocalLibrary').onclick = () => setPage('local');
-      $('#navOnlineLibrary').onclick = () => { if (session) setPage('online'); else setPage('landing'); };
+      $('#navOnlineLibrary').onclick = () => { if (session) openOnline(); else setPage('landing'); };
     }
-    $('#btnAccount').onclick = () => { setPage(session ? 'online' : 'landing'); if (!session) showAuthMode(false); };
+    $('#btnAccount').onclick = () => { if (session) openOnline(); else { setPage('landing'); showAuthMode(false); } };
     $('#cloudAuthToggle').onclick = () => {
       const url = 'https://sailingbooks.vercel.app/signup';
       if (window.api?.openExternal) window.api.openExternal(url);
@@ -919,8 +930,9 @@ async function downloadBook(book) {
     }
     // Without a library of its own the online shelf is the page it opens on.
     if (!hasLocalLibrary()) {
-      if (session?.refresh_token) api('/me').then(() => setPage('online')).catch(() => { sessionSave(null); setPage('landing'); });
-      else setPage(session ? 'online' : 'landing');
+      if (session?.refresh_token) api('/me').then(() => { setPage('online'); return refreshOnline(); }).catch(() => { sessionSave(null); setPage('landing'); });
+      else if (session) openOnline();
+      else setPage('landing');
     } else {
       $('#libraryNav').classList.remove('hidden');
       setPage('local');
