@@ -1018,8 +1018,8 @@ html[data-window-controls="custom"] #windowControls {
   transition: background-color .12s ease, color .12s ease;
   -webkit-app-region: no-drag; app-region: no-drag;
 }
-#windowControls button:hover { background: color-mix(in srgb, var(--panel) 82%, #000); }
-#windowControls button:active { background: color-mix(in srgb, var(--panel) 72%, #000); }
+#windowControls button:hover { background: color-mix(in srgb, var(--panel) 70%, #000); }
+#windowControls button:active { background: color-mix(in srgb, var(--panel) 60%, #000); }
 #windowControls #windowClose:hover { background: #c42b1c; color: white; }
 #windowControls #windowClose:active { background: #a92518; }
 #windowControls svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.5; }
