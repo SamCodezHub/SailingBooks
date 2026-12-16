@@ -2258,6 +2258,25 @@ function syncCaptionReserve() {
     : 0;
   root.style.setProperty('--caption-reserve', reserve + 'px');
 }
+if (window.api?.platform === 'win32' && window.api.windowControl) {
+  document.documentElement.dataset.windowControls = 'custom';
+  $('#windowMinimize')?.addEventListener('click', () => window.api.windowControl('minimize'));
+  $('#windowMaximize')?.addEventListener('click', () => window.api.windowControl('maximize'));
+  $('#windowClose')?.addEventListener('click', () => window.api.windowControl('close'));
+}
+if (window.api?.getWindowState && window.api?.onWindowState) {
+  const applyWindowState = ({ focused, maximized }) => {
+    document.body.classList.toggle('window-inactive', !focused);
+    document.body.classList.toggle('window-maximized', !!maximized);
+    const button = $('#windowMaximize');
+    if (button) {
+      button.setAttribute('aria-label', maximized ? 'Restore' : 'Maximize');
+      button.title = maximized ? 'Restore' : 'Maximize';
+    }
+  };
+  window.api.onWindowState(applyWindowState);
+  window.api.getWindowState().then(applyWindowState).catch(() => {});
+}
 let captionReserveT = null;
 window.addEventListener('resize', () => {
   if (captionReserveT) return;
