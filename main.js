@@ -1,6 +1,7 @@
 const { app, BrowserWindow, ipcMain, dialog, shell, safeStorage, Tray, Menu } = require('electron');
 const path = require('path');
 const fs = require('fs');
+require('./kokoro.cjs');
 
 let cloudAgentStarted = false;
 let cloudServerRuntime = null;

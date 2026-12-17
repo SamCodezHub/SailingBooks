@@ -2042,16 +2042,18 @@ const speech = window.speechSynthesis;
 const voiceMenu = $('#speechVoice'), speedMenu = $('#speechRate');
 let narration = null;
 function loadVoices() {
-  const preferred = state.settings.readVoice || '';
-  const voices = speech.getVoices().filter(v => v.localService);
+  const preferred = state.settings.readVoice ?? 'kokoro:af_heart';
+  const voices = speech?.getVoices().filter(v => v.localService) || [];
   voiceMenu.replaceChildren(new Option('System voice', ''));
+  if (window.api?.kokoro) {
+    voiceMenu.add(new Option('Kokoro · Heart (US)', 'kokoro:af_heart'));
+    voiceMenu.add(new Option('Kokoro · Michael (US)', 'kokoro:am_michael'));
+  }
   for (const voice of voices) voiceMenu.add(new Option(voice.name, voice.voiceURI));
-  if (voices.some(v => v.voiceURI === preferred)) voiceMenu.value = preferred;
+  if ([...voiceMenu.options].some(o => o.value === preferred)) voiceMenu.value = preferred;
 }
-if (speech) {
-  speech.addEventListener('voiceschanged', loadVoices);
-  loadVoices();
-}
+speech?.addEventListener('voiceschanged', loadVoices);
+loadVoices();
 
 // Keep the text and its DOM offsets together. Highlight ranges do not change
 // line wrapping, including words that span inline emphasis or links.
@@ -2133,9 +2135,12 @@ function showSpeechState() {
   $('#speechStop').disabled = $('#speechBack').disabled = !narration;
 }
 function interruptSpeech() {
+  if (narration.prepared || narration.current?.kokoro) window.api?.cancelKokoro?.();
+  narration.current?.cancelAudio?.();
+  narration.prepared = null;
   narration.current = null;
   clearTimeout(narration.next);
-  speech.cancel();
+  speech?.cancel();
 }
 function stopReading() {
   if (!narration) return;
@@ -2157,6 +2162,75 @@ function sleepTimer() {
 }
 $('#speechSleep').onchange = sleepTimer;
 
+let voiceContext;
+function prepareKokoro(run,index) {
+  const {words,text} = run;
+  let end = index+1;
+  while (end < words.length && words[end].first !== end &&
+         words[end].end-words[index].index < 155) end++;
+  const tokens = words.slice(index,end).map((word,i)=>{
+    const tail = text.slice(word.end,words[index+i+1]?.index ?? word.to);
+    return {text:text.slice(word.index,word.end),punct:tail.replace(/[^.,;:!?—…]/g,'').slice(0,3)};
+  });
+  const audio = window.api.kokoro({words:tokens,voice:voiceMenu.value.split(':')[1],rate:Number(speedMenu.value)})
+    .catch(error=>({error}));
+  return {audio,end};
+}
+async function speakKokoro(run) {
+  const index = run.index;
+  const job = run.current = {kokoro:true};
+  const active = () => narration===run && run.current===job;
+  try {
+    voiceContext ??= new AudioContext({sampleRate:24000});
+    await voiceContext.resume();
+    if (!active()) return;
+    const {audio,end} = run.prepared || prepareKokoro(run,index);
+    run.prepared=null;
+    const loading = setTimeout(()=>{if (active()) $('#speechToggle').textContent='Loading…';},400);
+    const {samples,times,error} = await audio;
+    clearTimeout(loading);
+    if (!active()) return;
+    if (error) throw error;
+    showSpeechState();
+    const buffer = voiceContext.createBuffer(1,samples.length,24000);
+    buffer.copyToChannel(samples,0);
+    const source = voiceContext.createBufferSource();
+    source.buffer=buffer;
+    source.connect(voiceContext.destination);
+    let tick, next=0;
+    job.cancelAudio=()=>{ clearInterval(tick); source.onended=null; source.stop(); source.disconnect(); };
+    source.onended=()=>{
+      clearInterval(tick);
+      source.disconnect();
+      if (!active()) return;
+      run.current=null;
+      run.spoken=true;
+      run.index=end;
+      speakPassage();
+    };
+    const start=voiceContext.currentTime;
+    source.start(start);
+    tick=setInterval(()=>{
+      if (!active()) return;
+      const elapsed=voiceContext.currentTime-start;
+      while (next<times.length && elapsed>=times[next]) followWord(run,index+next++);
+    },25);
+    // Generate just one sentence ahead while this one plays.
+    if (end<run.words.length) run.prepared=prepareKokoro(run,end);
+  } catch (error) {
+    if (!active()) return;
+    console.warn('Kokoro unavailable',error);
+    interruptSpeech();
+    showSpeechState();
+    if (!speech || !window.SpeechSynthesisUtterance) {
+      stopReading();
+      return toast('Kokoro could not read this passage.');
+    }
+    voiceMenu.value='';
+    toast('Kokoro unavailable. Continuing with a system voice.');
+    speakPassage();
+  }
+}
 function speakPassage() {
   const run = narration;
   if (!run || run.paused || !epubState) return;
@@ -2172,6 +2246,7 @@ function speakPassage() {
     run.next = setTimeout(speakPassage, run.words.length ? 450 : 0);
     return;
   }
+  if (voiceMenu.value.startsWith('kokoro:')) return speakKokoro(run);
   const {words,text,index} = run;
   const start = words[index];
   // Preserve punctuation and dialogue. Group complete sentences within a
@@ -2216,7 +2291,7 @@ function speakPassage() {
   speech.speak(utterance);
 }
 $('#speechToggle').onclick = () => {
-  if (!speech || !window.SpeechSynthesisUtterance) return toast('Speech is unavailable on this device.');
+  if (!voiceMenu.value.startsWith('kokoro:') && (!speech || !window.SpeechSynthesisUtterance)) return toast('Speech is unavailable on this device.');
   if (!epubState) return;
   if (!narration) {
     const data = narrationText($(epubMode() === 'pages' ? '#pagedInner' : '#epubContent'));
@@ -3580,7 +3655,7 @@ load();
 applyTheme(state.settings.theme);
 applyBackground(state.settings.background);
 function startApp() {
-  if (speech) loadVoices();
+  loadVoices();
   speedMenu.value = String(state.settings.readRate || 1);
   if (!state.settings) state.settings = { fontSize: 18, fontFamily: "Georgia, 'Times Roman', serif", lineHeight: '1.7', theme: 'light' };
   if (!state.settings.theme) state.settings.theme = 'light';

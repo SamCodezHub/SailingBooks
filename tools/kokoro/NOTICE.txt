@@ -1,0 +1,15 @@
+Sailing Books offline narration
+Kokoro-82M v1.0 by hexgrad, Apache License 2.0
+https://huggingface.co/hexgrad/Kokoro-82M
+ONNX conversion by onnx-community, timestamp output by shawnahmed
+https://huggingface.co/shawnahmed/Kokoro-82M-v1.0-ONNX-timestamped
+Revision 02ff6fe940737afa4ecac05273a1633ba0bfda33
+Unmodified quantized model, tokenizer and Heart and Michael voice data.
+
+ONNX Runtime 1.21.0 by Microsoft, MIT. See LICENSE-ONNX.txt and ONNX-ThirdPartyNotices.txt.
+Phonemizer.js 1.2.1 by Xenova, Apache License 2.0
+https://github.com/xenova/phonemizer.js
+The phonemizer uses eSpeak NG. Source and license information:
+https://github.com/espeak-ng/espeak-ng
+https://github.com/xenova/phonemizer.js/tree/main
+See LICENSE-Apache-2.0.txt for the Apache license.

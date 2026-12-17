@@ -17,6 +17,8 @@
     "tunnel:fix": "node server/fixed-url.js",
     "build:web": "node web/build.js",
     "deploy": "node web/build.js && vercel deploy --prod",
+    "prepare:voice": "npm ci --prefix tools/kokoro --ignore-scripts --no-audit --no-fund && node tools/kokoro/prepare.cjs",
+    "predist": "npm run prepare:voice",
     "dist": "electron-builder --win",
     "dist-all": "electron-builder -w -m -l",
     "icons:android": "electron tools/make-android-icons.js",
@@ -43,6 +45,7 @@
     },
     "files": [
       "main.js",
+      "kokoro.cjs",
       "preload.js",
       "renderer/**/*",
       "assets/**/*",
@@ -68,6 +71,7 @@
       "node_modules/win-guid/**/*"
     ],
     "win": {
+      "extraResources": [{"from":"release/kokoro","to":"kokoro","filter":["*.onnx","*.bin","*.txt","tokenizer.json","worker.cjs","node_modules/**/*"]}],
       "fileAssociations": [
         { "ext": "epub", "name": "Sailing Books EPUB", "description": "EPUB book" }
       ],

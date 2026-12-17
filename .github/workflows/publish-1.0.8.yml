@@ -7,6 +7,8 @@ on:
       - .github/workflows/publish-1.0.8.yml
       - main.js
       - preload.js
+      - kokoro.cjs
+      - tools/kokoro/**
       - renderer/renderer.js
       - renderer/styles.css
       - renderer/index.html
@@ -26,6 +28,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run dist -- --publish never
+      - name: Verify offline voices in the packaged app
+        run: node harness/check-kokoro.cjs dist/win-unpacked/resources/kokoro
       - uses: actions/upload-artifact@v4
         with:
           name: windows-installer
@@ -121,4 +125,4 @@ jobs:
             cp release-assets/app-release.apk release-assets/Sailing-Books-1.0.8.apk
             gh release upload desktop-1.0.8 release-assets/Sailing-Books-1.0.8.apk --clobber
           fi
-          gh release edit desktop-1.0.8 --latest
+          gh release edit desktop-1.0.8 --latest --notes "Windows 1.0.8 includes offline Kokoro Heart and Michael English EPUB narration, timed word highlighting and automatic page turns. Windows voices remain available. Quit Sailing Books from the tray before installing."

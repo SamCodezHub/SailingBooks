@@ -1,0 +1,8 @@
+{
+  "name": "sailing-books-narrator",
+  "private": true,
+  "dependencies": {
+    "onnxruntime-node": "1.21.0",
+    "phonemizer": "1.2.1"
+  }
+}

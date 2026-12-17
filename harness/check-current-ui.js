@@ -2,6 +2,8 @@ const { app, BrowserWindow, ipcMain } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
+require('../kokoro.cjs');
+const kokoro = process.argv.includes('--kokoro');
 
 app.setPath('userData', fs.mkdtempSync(path.join(os.tmpdir(), 'sb-ui-')));
 for (const [name, value] of Object.entries({
@@ -70,10 +72,12 @@ app.whenReady().then(async () => {
       const range = [...CSS.highlights.get('spoken-word')][0];
       trace.push([range.toString(),epubState.page,epubState.idx]);
     }; 1`);
+  await evaluate("voiceMenu.value = " + JSON.stringify(kokoro?'kokoro:af_heart':''));
   await click('speechToggle');
   await wait(350);
-  result.speaking = await evaluate('speechSynthesis.speaking');
-  await wait(7900);
+  result.speaking = await evaluate(kokoro ? '!!narration && !!window.api.kokoro' : 'speechSynthesis.speaking');
+  for (let i=0;i<240 && await evaluate('!!narration');i++) await wait(250);
+  if (kokoro) result.speaking &&= await evaluate("voiceMenu.value==='kokoro:af_heart'");
   result.trace = await evaluate('window.trace');
   result.followed = result.trace[0]?.[0] === 'Hello' && result.trace.some(([word,page])=>word === 'dear' && page === 1) && result.trace.some(([word,page])=>word === 'back' && page === 2);
   result.finished = await evaluate('epubState.idx === 1 && narration === null');
@@ -82,7 +86,7 @@ app.whenReady().then(async () => {
   await wait(300);
   await evaluate("document.querySelector('#epubContent p:last-child').scrollIntoView(); 1");
   await click('speechToggle');
-  await wait(360);
+  for(let i=0;i<100 && !await evaluate('trace.length');i++) await wait(150);
   result.scrollStart = await evaluate('window.trace[0]?.[0]');
   await click('speechStop');
   await evaluate("setViewMode('pages'); gotoEpubChapter(0); 1");

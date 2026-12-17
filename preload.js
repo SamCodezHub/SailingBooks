@@ -2,6 +2,9 @@ const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
 contextBridge.exposeInMainWorld('api', {
   platform: process.platform,
+  cancelKokoro: () => ipcRenderer.send('kokoro-stop'),
+  kokoro: process.platform === 'win32' && ipcRenderer.sendSync('kokoro-available')
+    ? request => ipcRenderer.invoke('kokoro-generate', request) : null,
   windowControl: (action) => ipcRenderer.invoke('window-control', action),
   getWindowState: () => ipcRenderer.invoke('get-window-state'),
   onWindowState: (callback) => ipcRenderer.on('window-state', (_event, state) => callback(state)),
