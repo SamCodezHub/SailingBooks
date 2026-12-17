@@ -8,11 +8,10 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;color:#142e3c;background:#f5efdf;font:16px/1.5 'Segoe UI',sans-serif}
-header{display:flex;align-items:center;justify-content:space-between;padding:18px 6%;border-bottom:1px solid #cbbfa5}
+header{display:flex;align-items:center;padding:18px 6%;border-bottom:1px solid #cbbfa5}
 a{display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none;font:bold 24px Georgia}
 svg{width:38px;height:38px}
 button{cursor:pointer;color:inherit;font:inherit;background:none;border:0}
-#motion{border:1px solid #bcb29b;border-radius:50%;width:36px;height:36px}
 main{width:min(1040px,92%);margin:clamp(28px,6vh,80px) auto;display:grid;grid-template-columns:46% 54%;perspective:1600px;box-shadow:0 5px #d1bd98,0 9px #1c3941,0 24px 54px #37230924;border-radius:12px;background:#143947}
 aside{position:relative;display:grid;align-content:center;justify-items:center;text-align:center;padding:48px 9%;color:#fff5df;overflow:hidden;border-radius:12px 0 0 12px;background:#123845;transition:background 1s}
 aside:before{content:"";position:absolute;inset:15px;border:1px solid #dbbd8066;pointer-events:none}
@@ -65,7 +64,8 @@ aside:before{inset:8px}.plate{width:28%;flex-shrink:0;margin:0}.star{font-size:1
 aside strong{font-size:24px}aside p{font-size:13px;margin:4px 0}
 section{padding:26px 7%;background:#fffbf0;border-radius:0 0 12px 12px}
 section p{font-size:15px;margin-bottom:14px}.field{margin-top:13px}}
-:root:not(.moving) *, :root:not(.moving) *:before,:root:not(.moving) *:after{animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}*,*:before,*:after{animation:none!important;transition:none!important}.frame,section{animation:fadeIn .35s ease-out!important}}
+@keyframes fadeIn{from{opacity:.65}}
 .frame,.plate:after{border-radius:50%}
 </style>
 </head>
@@ -75,7 +75,7 @@ section p{font-size:15px;margin-bottom:14px}.field{margin-top:13px}}
 <symbol id="get" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></symbol>
 </defs></svg>
 
-<header><a href="/"><svg aria-hidden="true"><use href="#ship"/></svg>Sailing Books</a><button id="motion" aria-label="Pause animations">Ⅱ</button></header>
+<header><a href="/"><svg aria-hidden="true"><use href="#ship"/></svg>Sailing Books</a></header>
 <main>
 <aside>
 <div class="plate" aria-hidden="true"><span class="star">✦</span><div class="frame"><img src="/assets/voyage.png" alt=""></div><span class="star">✦</span></div>
@@ -102,14 +102,7 @@ section p{font-size:15px;margin-bottom:14px}.field{margin-top:13px}}
 </section>
 </main>
 <script>
-const q=s=>document.querySelector(s), root=document.documentElement;
-const motion=q('#motion');
-function setMotion(on){
- root.classList.toggle('still',!on);root.classList.toggle('moving',on);
- motion.title=on?'Pause animations':'Play animations';motion.setAttribute('aria-label',motion.title);motion.textContent=on?'Ⅱ':'▶';
-}
-setMotion(!matchMedia('(prefers-reduced-motion: reduce)').matches);
-motion.onclick=()=>setMotion(root.classList.contains('still'));
+const q=s=>document.querySelector(s);
 function showAccount(){
   const library=q('[value=library]').checked;
   q('aside strong').textContent=library?'Library account':'Personal account';

@@ -28,8 +28,6 @@ nav a:hover,footer a:hover,.textlink:hover{color:var(--rust)}
 .btn{gap:11px;background:var(--ink);color:#fffaf0;padding:17px 25px;border-radius:5px;justify-content:center;transition:transform .3s,background .3s;font-size:16px;width:fit-content}
 .btn:hover,nav .btn:hover{transform:translateY(-3px);background:var(--teal);color:white}
 nav .btn{padding:11px 20px;font-size:14px}
-#motion{border:1px solid var(--rule);border-radius:50%;width:34px;height:34px;font-size:14px;line-height:1}
-#motion:hover{background:#e8dec7}
 .hero{display:grid;grid-template-columns:45% 55%;align-items:center;padding:clamp(44px,5.5vw,86px) 0 54px;min-height:min(720px,78vh)}
 .label{font-size:11px;letter-spacing:.21em;text-transform:uppercase;color:var(--rust);display:flex;align-items:center;gap:13px}
 .label:before{content:"";width:35px;height:1px;background:currentColor}
@@ -43,7 +41,7 @@ em{color:var(--teal)}
 .textlink{font-style:italic;border-bottom:1px solid;white-space:nowrap}
 .meta,.coming,.shelfNote{font-size:13px;color:#62655f;font-weight:400}
 .art{position:relative;mix-blend-mode:multiply;animation:arrive 1.2s ease-out}
-.art img{display:block;width:104%;height:auto;animation:float 8s ease-in-out infinite;transform-origin:50% 78%}
+.art img{display:block;width:104%;height:auto;transform-origin:50% 78%}
 .art i{position:absolute;color:#a65c29;font:28px Georgia;animation:spark 4s ease-in-out infinite}
 .art i:nth-child(2){top:6%;left:15%}.art i:nth-child(3){top:14%;right:7%;animation-delay:-2s}.art i:last-child{bottom:6%;left:24%;animation-delay:-1s}
 .art{transition:translate .65s ease-out;translate:var(--drift,0px) 0}
@@ -52,7 +50,6 @@ em{color:var(--teal)}
 .gulls path+path{animation-delay:-1s}
 @keyframes glide{50%{transform:translate(-42%,55%) rotate(-8deg)}}
 @keyframes wing{50%{transform:scaleY(.3)}}
-.still .art{translate:none}
 @keyframes float{50%{transform:translateY(-10px) rotate(.65deg)}}
 @keyframes spark{50%{transform:rotate(90deg) scale(.55);opacity:.4}}
 @keyframes arrive{from{opacity:0;transform:translateY(18px)}}
@@ -92,7 +89,7 @@ footer .brand{font-size:21px}
 .rise{animation:arrive .8s both}
 @media(max-width:980px){.hero{grid-template-columns:48% 52%}h1{font-size:7.9vw}.actions{gap:12px}.actions .btn{padding:14px 17px;font-size:14px}nav{gap:16px}.brand{font-size:22px}.chapter{gap:5%}}
 @media(max-width:780px){header .row{height:65px}nav a:not(.btn){display:none}nav{gap:10px}.hero,.chapter{display:flex;flex-direction:column;gap:35px;align-items:stretch}.hero{padding:49px 0 24px;text-align:center}.hero .label,.actions{justify-content:center}.hero .label:before{display:none}h1{font-size:clamp(55px,13vw,82px);margin:17px 0}.hero p{margin:auto}.art{width:96%;max-width:540px;margin:auto}.art img{width:100%}.actions{margin-top:22px;gap:16px}.chapter{padding:62px 0}.shelf{max-width:510px;margin:auto}.spine{height:calc(var(--h)*.8)}.dark{padding:62px 0}.textlink{font-size:17px}footer .wrap{justify-content:center}.brand svg{width:30px}}
-@media(max-width:440px){.brand{font-size:19px;gap:5px}nav .btn{font-size:13px;padding:9px 12px}#motion{width:30px;height:30px}.wrap{width:90%}.spine span{font-size:14px}.hero p{font-size:17px}.actions{flex-direction:column}.label{font-size:10px}}
+@media(max-width:440px){.brand{font-size:19px;gap:5px}nav .btn{font-size:13px;padding:9px 12px}.wrap{width:90%}.spine span{font-size:14px}.hero p{font-size:17px}.actions{flex-direction:column}.label{font-size:10px}}
 .dark{padding:0}
 .dark .copy p,.dark dd{color:#d3ded7}
 .ledger,.spec,figure{margin:0}
@@ -128,13 +125,13 @@ figcaption{text-align:center;margin-top:54px;font-style:italic;font-size:16px}
 .steps p,.tint dd{color:#40515a}
 @media(max-width:780px){.steps{grid-template-columns:1fr;gap:34px;margin-top:40px}.seal{width:62%;max-width:270px}.fan{width:min(100%,430px);margin:auto;height:min(54vw,280px)}.spec{font-size:13px}.dark .chapter{padding:64px 0}.ledger dt{font-size:26px}}
 @media(min-width:781px) and (max-width:980px){.fan{height:24vw}}
-.moving .art img{animation:float 8s ease-in-out infinite,openCover 1.35s cubic-bezier(.16,.75,.24,1) both}
+.art img{animation:float 8s ease-in-out infinite,openCover 1.35s cubic-bezier(.16,.75,.24,1) both}
 @keyframes openCover{from{clip-path:ellipse(6% 48% at 50% 50%)}to{clip-path:ellipse(85% 85% at 50% 50%)}}
-.moving .shelf.rise .spine{animation:bind .9s backwards}
+.shelf.rise .spine{animation:bind .9s backwards}
 @keyframes bind{from{clip-path:inset(100% 0 0);translate:0 18px}to{clip-path:inset(0);translate:0 0}}
 
-@media(prefers-reduced-motion:reduce){:root:not(.moving){scroll-behavior:auto}:root:not(.moving) *{animation:none!important;transition:none!important}}
-.still{scroll-behavior:auto}.still *,.still *:before,.still *:after{animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}*,*:before,*:after{animation:none!important;transition:none!important}.rise{animation:fadeIn .35s ease-out!important}}
+@keyframes fadeIn{from{opacity:.65}}
 </style>
 </head>
 <body id="top">
@@ -144,7 +141,7 @@ figcaption{text-align:center;margin-top:54px;font-style:italic;font-size:16px}
 </defs></svg>
 <header><div class="wrap row">
 <a class="brand" href="#top"><svg aria-hidden="true"><use href="#ship"/></svg>Sailing Books</a>
-<nav aria-label="Main"><a href="#library">Library</a><a href="#formats">Formats</a><a href="#questions">FAQ</a><a href="/signup">Create account</a><a class="btn" href="#downloads">Download</a><button id="motion" aria-label="Pause animations" title="Pause animations">Ⅱ</button></nav>
+<nav aria-label="Main"><a href="#library">Library</a><a href="#formats">Formats</a><a href="#questions">FAQ</a><a href="/signup">Create account</a><a class="btn" href="#downloads">Download</a></nav>
 </div><div id="progress"></div></header>
 <main>
 <section class="wrap hero">
@@ -225,14 +222,7 @@ figcaption{text-align:center;margin-top:54px;font-style:italic;font-size:16px}
 <footer><div class="wrap"><a class="brand" href="#top"><svg aria-hidden="true"><use href="#ship"/></svg>Sailing Books</a><a href="/signup">Create account</a><a href="#top">Back to the cover ↑</a></div></footer>
 <script>
 const q=s=>document.querySelector(s), root=document.documentElement;
-const motion=q('#motion');
-function setMotion(on){
- root.classList.toggle('still',!on);root.classList.toggle('moving',on);
- motion.title=on?'Pause animations':'Play animations';motion.setAttribute('aria-label',motion.title);motion.textContent=on?'Ⅱ':'▶';
-}
-setMotion(!matchMedia('(prefers-reduced-motion: reduce)').matches);
-motion.onclick=()=>setMotion(root.classList.contains('still'));
-q('.hero').onpointermove=e=>{if(e.pointerType==='mouse'&&root.classList.contains('moving'))q('.art').style.setProperty('--drift',((e.clientX/innerWidth-.5)*20)+'px')};
+q('.hero').onpointermove=e=>{if(e.pointerType==='mouse'&&!matchMedia('(prefers-reduced-motion: reduce)').matches)q('.art').style.setProperty('--drift',((e.clientX/innerWidth-.5)*20)+'px')};
 q('.hero').onpointerleave=()=>q('.art').style.removeProperty('--drift');
 function progress(){q('#progress').style.transform='scaleX('+scrollY/Math.max(1,root.scrollHeight-innerHeight)+')'}
 addEventListener('scroll',progress,{passive:true});progress();
