@@ -83,6 +83,7 @@ fs.copyFileSync(path.join(__dirname, 'signup.html'), path.join(SITE, 'signup.htm
 fs.writeFileSync(path.join(SITE, 'vercel.json'), JSON.stringify({ cleanUrls: true }, null, 2));
 fs.mkdirSync(path.join(SITE, 'assets'), { recursive: true });
 fs.copyFileSync(path.join(ROOT, 'assets', 'icon-header.png'), path.join(SITE, 'assets', 'icon-header.png'));
+fs.copyFileSync(path.join(ROOT, 'assets', 'voyage.png'), path.join(SITE, 'assets', 'voyage.png'));
 
 // Downloads. The phone app is small enough to serve from here. The Windows
 // installer is over Vercel's 100 MB limit, so its address is set in
@@ -132,7 +133,8 @@ if (!exeUrl) {
     '<a class="button secondary" href="#downloads">View download options</a>');
   landing = landing.replace('Download installer</a>', 'Windows coming soon</a>');
 }
-if (!apkUrl) landing = landing.replace('Download APK</a>', 'Android coming soon</a>');
+if (!apkUrl) landing = landing.replace(/<a id="androidDownload"[^>]*>Download APK<\/a>/,
+  '<span class="coming">Android coming soon</span>');
 fs.writeFileSync(path.join(SITE, 'index.html'), landing);
 
 console.log('\nWebsite written to ' + SITE);
