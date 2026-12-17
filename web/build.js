@@ -121,6 +121,9 @@ const note = apkUrl
 let landing = read(path.join(__dirname, 'landing.html'));
 const escapeAttribute = value => String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 const put = (token, value) => { landing = landing.split(token).join(value); };
+// The Windows installer can go live after the source version changes.
+const windowsVersion = exeUrl.match(/Sailing-Books-Setup-(\d+\.\d+\.\d+)\.exe(?:[?#]|$)/i)?.[1] || version;
+put('__WINDOWS_VERSION__', escapeAttribute(windowsVersion));
 put('__VERSION__', escapeAttribute(version));
 put('__EXE_URL__', escapeAttribute(exeUrl || '#downloads'));
 put('__APK_URL__', escapeAttribute(apkUrl || '#downloads'));
