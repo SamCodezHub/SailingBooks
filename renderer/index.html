@@ -293,6 +293,12 @@
     <!-- Chapter / view navigation (EPUB + audiobooks with chapters) -->
     <div id="chapterNav" class="hidden">
       <button class="icon-btn" id="btnToc" title="Chapters">Chapters</button>
+      <span id="speechTools" class="hidden">
+        <button type="button" class="icon-btn" id="speechToggle" title="Read from the current chapter">Read aloud</button>
+        <button type="button" class="icon-btn hidden" id="speechStop">Stop</button>
+        <select class="icon-btn" id="speechVoice" aria-label="Reading voice"><option value="">System voice</option></select>
+        <select class="icon-btn" id="speechRate" aria-label="Reading speed"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
+      </span>
       <span id="chapterGroup">
         <button class="icon-btn" id="btnChapterPrev" title="Previous chapter">‹</button>
         <span id="chapterLabel">Chapter 1</span>

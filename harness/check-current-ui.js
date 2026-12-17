@@ -33,15 +33,41 @@ app.whenReady().then(async () => {
     const controls = rect('windowControls');
     const plan = rect('accountPlanPill');
     const gear = rect('btnSettings');
+    get('libraryView').classList.add('hidden');
+    get('cloudLanding').classList.add('hidden');
     get('readerView').classList.remove('hidden');
-    get('tocDrawer').classList.remove('hidden');
-    const close = rect('btnTocClose');
-    const hit = document.elementFromPoint(close.left + close.width / 2, close.top + close.height / 2);
-    get('btnTocClose').click();
-    return { reserve: getComputedStyle(document.documentElement).getPropertyValue('--caption-reserve'),
-      controlsLeft: controls.left, planRight: plan.right, gearRight: gear.right,
-      closeHit: hit?.id, drawerClosed: get('tocDrawer').classList.contains('hidden') };
+    const book = { id: 'example', type: 'epub', title: 'Example', progress: 0 };
+    state.books = [book];
+    currentBookId = book.id;
+    state.settings.readMode = 'pages';
+    epubState = { book, chapters: [{html:'<p>Hello.</p>'},{html:'<p>Next chapter.</p>'}], toc:[], idx:0, page:0, pages:1 };
+    renderEpubChapter();
+    return {controlsLeft:controls.left,planRight:plan.right,gearRight:gear.right};
   })()`);
-  fs.writeFileSync(path.join(__dirname, 'check-current-ui-result.json'), JSON.stringify(result));
-  app.exit(result.planRight <= result.controlsLeft && result.gearRight <= result.controlsLeft && result.closeHit === 'btnTocClose' && result.drawerClosed ? 0 : 1);
+  const wc = win.webContents;
+  const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+  const evaluate = code => wc.executeJavaScript(code);
+  async function click(id) {
+    await wait(350);
+    const point = await evaluate(`(() => {
+      const r = document.getElementById('${id}').getBoundingClientRect();
+      const x = Math.round(r.x+r.width/2), y = Math.round(r.y+r.height/2);
+      if(document.elementFromPoint(x,y)?.id !== '${id}') throw Error('Blocked: ${id}');
+      return {x,y};
+    })()`);
+    for (const type of ['mouseDown','mouseUp']) wc.sendInputEvent({type,...point,button:'left',clickCount:1});
+    await wait(100);
+  }
+  await click('btnToc');
+  result.drag = await evaluate("getComputedStyle(document.querySelector('#readerBar')).webkitAppRegion");
+  await click('btnTocClose');
+  result.closed = await evaluate("document.querySelector('#tocDrawer').classList.contains('hidden')");
+  result.voices = await evaluate("speechSynthesis.getVoices().map(v=>v.name)");
+  await click('speechToggle');
+  await wait(350);
+  result.speaking = await evaluate('speechSynthesis.speaking');
+  await wait(4500);
+  result.finished = await evaluate('epubState.idx === 1 && narration === null');
+  console.log(JSON.stringify(result));
+  app.exit(result.planRight <= result.controlsLeft && result.gearRight <= result.controlsLeft && result.drag === 'no-drag' && result.closed && result.speaking && result.finished ? 0 : 1);
 }).catch(error => { console.error(error); app.exit(1); });

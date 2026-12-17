@@ -1971,7 +1971,8 @@ function gotoEpubPage(p) {
   updateChapterNav();
 }
 
-function gotoEpubChapter(i, fragment, toEnd) {
+function gotoEpubChapter(i, fragment, toEnd, narrating = false) {
+  if (!narrating) stopReading();
   const st = epubState;
   if (!st) return;
   i = Math.min(Math.max(0, i), st.chapters.length - 1);
@@ -2013,6 +2014,111 @@ function setViewMode(m) {
   save();
   renderEpubChapter();
 }
+
+/* Read one short passage at a time. Ignore callbacks from cancelled speech. */
+const speech = window.speechSynthesis;
+const voiceMenu = $('#speechVoice'), speedMenu = $('#speechRate');
+let narration = null;
+function loadVoices() {
+  const preferred = state.settings.readVoice || '';
+  const voices = speech.getVoices().filter(v => v.localService);
+  voiceMenu.replaceChildren(new Option('System voice', ''));
+  for (const voice of voices) voiceMenu.add(new Option(voice.name, voice.voiceURI));
+  if (voices.some(v => v.voiceURI === preferred)) voiceMenu.value = preferred;
+}
+if (speech) {
+  speech.addEventListener('voiceschanged', loadVoices);
+  loadVoices();
+}
+
+function showSpeechState() {
+  const button = $('#speechToggle');
+  button.textContent = !narration ? 'Read aloud' : narration.paused ? 'Resume' : 'Pause';
+  button.classList.toggle('speaking', !!narration && !narration.paused);
+  $('#speechStop').classList.toggle('hidden', !narration);
+}
+function stopReading() {
+  if (!narration) return;
+  narration = null;
+  speech.cancel();
+  showSpeechState();
+}
+function speakPassage() {
+  const run = narration;
+  if (!run || run.paused || !epubState) return;
+  while (!run.parts.length) {
+    if (run.started) {
+      if (epubState.idx + 1 >= epubState.chapters.length) {
+        stopReading();
+        toast(run.spoken ? 'Finished reading' : 'No readable text found');
+        return;
+      }
+      gotoEpubChapter(epubState.idx + 1, '', false, true);
+    }
+    run.started = true;
+    const host = $(epubMode() === 'pages' ? '#pagedInner' : '#epubContent');
+    const text = host.innerText.trim();
+    // Keep sentence boundaries when possible and bound long unpunctuated text.
+    for (const { segment } of new Intl.Segmenter(undefined, { granularity: 'sentence' }).segment(text)) {
+      let rest = segment.trim();
+      while (rest.length > 220) {
+        const space = rest.lastIndexOf(' ', 220);
+        const cut = space > 80 ? space : 220;
+        run.parts.push(rest.slice(0, cut));
+        rest = rest.slice(cut).trim();
+      }
+      if (rest) run.parts.push(rest);
+    }
+    run.parts.reverse();
+  }
+  const utterance = new SpeechSynthesisUtterance(run.parts.at(-1));
+  run.current = utterance;
+  const voices = speech.getVoices().filter(v => v.localService);
+  utterance.voice = voices.find(v => v.voiceURI === voiceMenu.value) ||
+    voices.find(v => v.default) || voices[0] || null;
+  utterance.rate = Number(speedMenu.value);
+  utterance.onend = () => {
+    if (narration !== run || run.current !== utterance) return;
+    run.spoken = true;
+    run.parts.pop();
+    speakPassage();
+  };
+  utterance.onerror = () => {
+    if (narration !== run || run.current !== utterance) return;
+    stopReading();
+    toast('Could not read aloud. Choose another voice or install a speech voice.');
+  };
+  speech.speak(utterance);
+}
+$('#speechToggle').onclick = () => {
+  if (!speech || !window.SpeechSynthesisUtterance) return toast('Speech is unavailable on this device.');
+  if (!epubState) return;
+  if (!narration) {
+    narration = { parts: [], paused: false };
+    speakPassage();
+  } else if (narration.paused) {
+    narration.paused = false;
+    speakPassage();
+  } else {
+    // Restart the current sentence on resume, including on engines without pause.
+    narration.paused = true;
+    narration.current = null;
+    speech.cancel();
+  }
+  showSpeechState();
+};
+$('#speechStop').onclick = stopReading;
+voiceMenu.onchange = speedMenu.onchange = () => {
+  state.settings.readVoice = voiceMenu.value;
+  state.settings.readRate = Number(speedMenu.value);
+  save();
+  if (narration && !narration.paused) {
+    narration.current = null;
+    speech.cancel();
+    speakPassage();
+  }
+};
+window.addEventListener('pagehide', stopReading);
 
 /* ----- chapter drawer (EPUB TOC + audiobook chapters) ----- */
 function openToc() { buildTocDrawer(); $('#tocDrawer').classList.remove('hidden'); }
@@ -2058,6 +2164,7 @@ function updateChapterNav() {
   const audioCh = b.type === 'audio' && audioChapters.length >= 1;
   if (!isEpub && !audioCh) { nav.classList.add('hidden'); return; }
   nav.classList.remove('hidden');
+  $('#speechTools').classList.toggle('hidden', !isEpub);
   $('#viewToggle').classList.toggle('hidden', !isEpub || WEB);   // the phone is scroll-only
   $('#pageGroup').classList.toggle('hidden', !(isEpub && epubMode() === 'pages'));
   $('#btnViewScroll').classList.toggle('active', epubMode() === 'scroll');
@@ -2583,6 +2690,8 @@ async function openBook(book) {
   // Already open (e.g. double-click after single-click opened it) — don't reload.
   if (currentBookId === book.id && !$('#readerView').classList.contains('hidden')) return;
   closePdfDoc();
+  stopReading();
+  closeToc();
   currentBookId = book.id;
   book.lastOpened = Date.now();
   save();
@@ -2685,6 +2794,8 @@ async function openBook(book) {
 }
 
 function closeReader() {
+  stopReading();
+  closeToc();
   // persist epub position (chapter + within-chapter progress)
   const b = state.books.find(x => x.id === currentBookId);
   if (b && b.type === 'epub' && epubState && epubState.book.id === b.id) {
@@ -3185,13 +3296,7 @@ $('#setResetTheme').onclick = () => { applyTheme('light'); save(); syncSettingsU
 $('#settingsPanel').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.tagName === 'BUTTON') e.target.click(); });
 
 $('#btnToc').onclick = () => { $('#tocDrawer').classList.contains('hidden') ? openToc() : closeToc(); };
-// Delegate from the stable drawer so the close control still works if its
-// contents are refreshed while audiobook chapters load.
-$('#tocDrawer').addEventListener('click', (e) => {
-  if (!e.target.closest?.('#btnTocClose')) return;
-  e.preventDefault();
-  closeToc();
-});
+$('#btnTocClose').onclick = closeToc;
 $('#btnChapterPrev').onclick = () => {
   const b = currentBook();
   if (!b) return;
@@ -3346,6 +3451,8 @@ load();
 applyTheme(state.settings.theme);
 applyBackground(state.settings.background);
 function startApp() {
+  if (speech) loadVoices();
+  speedMenu.value = String(state.settings.readRate || 1);
   if (!state.settings) state.settings = { fontSize: 18, fontFamily: "Georgia, 'Times Roman', serif", lineHeight: '1.7', theme: 'light' };
   if (!state.settings.theme) state.settings.theme = 'light';
   if (!state.settings.background) state.settings.background = 'plain';

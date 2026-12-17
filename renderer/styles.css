@@ -1285,3 +1285,12 @@ body.window-inactive #topbar, body.window-inactive #readerBar {
     text-overflow: ellipsis;
   }
 }
+
+/* Electron hit-tests drag regions before the drawer layered over the reader. */
+#readerView:has(#tocDrawer:not(.hidden)) #readerBar,
+#tocDrawer, #btnTocClose { -webkit-app-region: no-drag; app-region: no-drag; }
+#btnTocClose { min-width: 36px; min-height: 36px; }
+#speechTools { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+#speechTools.hidden, #speechTools .hidden { display: none; }
+#speechTools select { max-width: 145px; font-size: 12px; }
+#speechToggle.speaking { background: var(--accent); color: var(--on-accent); }
