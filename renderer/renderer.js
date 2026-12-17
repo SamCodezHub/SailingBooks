@@ -2162,26 +2162,46 @@ function sleepTimer() {
 $('#speechSleep').onchange = sleepTimer;
 
 let voiceContext;
-function prepareKokoro(run,index) {
-  const {words,text} = run;
-  // Keep passages similar in length, joining short sentences and preferring
-  // punctuation when a longer passage needs to be split.
-  let end=index+1, boundary=0;
-  while (end<words.length && words[end].end-words[index].index<112) {
-    if (words[end].first===end && words[end-1].end-words[index].index>=64) {
-      boundary=end;
+function kokoroPassage({words,text},index) {
+  // Stop at a complete sentence. Only split very long sentences, preferring
+  // a clause boundary, then a conjunction, over an arbitrary word.
+  const tail = i => text.slice(words[i].end,words[i+1]?.index ?? words[i].to);
+  const title = i => /^(mr|mrs|ms|dr|prof|st|sr|jr|capt|rev|gen|lt)$/i.test(
+    text.slice(words[i].index,words[i].end)) && /^\.\s/.test(tail(i)) && !tail(i).includes('\n');
+  let end=index, sentence=0, clause=0, conjunction=0;
+  while (end<words.length) {
+    const length=words[end].end-words[index].index;
+    if (end>index && (length>195 || end-index>=80)) {
+      end=sentence || clause || conjunction || end;
       break;
     }
-    if (words[end-1].end-words[index].index>=70 &&
-        /[,;:—]/.test(text.slice(words[end-1].end,words[end].index))) boundary=end;
-    end++;
+    const gap=tail(end++);
+    if (gap.includes('\n')) break;
+    if (end===words.length) break;
+    if (words[end].first===end && !title(end-1)) {
+      sentence=end;
+      if (length>=72) break;
+    }
+    if (length>=75 && /[,;:—–]/.test(gap)) clause=end;
+    if (length>=100 && /^(and|but|because|while|when|as|which|though|or|so)$/i.test(
+      text.slice(words[end].index,words[end].end))) conjunction=end;
   }
-  if (boundary && end<words.length) end=boundary;
-  const tokens = words.slice(index,end).map((word,i)=>{
-    const tail = text.slice(word.end,words[index+i+1]?.index ?? word.to);
-    return {text:text.slice(word.index,word.end),punct:tail.replace(/[^.,;:!?—…]/g,'').slice(0,3) || (tail.includes('\n') ? '.' : '')};
+  const tokens=words.slice(index,end).map((word,k)=>{
+    const i=index+k, gap=tail(i);
+    const before=text.slice(i ? words[i-1].end : word.from,word.index);
+    const opening=/[“"]\s*$/.test(before) ? '“' : '';
+    let punct=gap.replace(/\.{3,}/g,'…').replace(/--+|–/g,'—')
+      .replace(/(^|\s)["“]\s*$/,'').replace(/"/g,'”').replace(/[^.,;:!?—…”]/g,'').slice(0,4);
+    let spoken=text.slice(word.index,word.end);
+    if (title(i)) {
+      spoken=({mr:'Mister',mrs:'Missus',ms:'Ms',dr:'Doctor',prof:'Professor',st:'Saint',
+        sr:'Senior',jr:'Junior',capt:'Captain',rev:'Reverend',gen:'General',lt:'Lieutenant'})[spoken.toLowerCase()];
+      punct=punct.slice(1);
+    }
+    if (gap.includes('\n') && !punct) punct='.';
+    return {text:spoken,punct,opening};
   });
-  return {end,audio:window.api.kokoro({words:tokens,voice:voiceMenu.value.split(':')[1],rate:Number(speedMenu.value)})};
+  return {end,tokens,paragraph:tail(end-1).includes('\n')};
 }
 async function speakKokoro(run) {
   const job = run.current = {kokoro:true};
@@ -2234,13 +2254,16 @@ async function speakKokoro(run) {
     tick=setInterval(()=>{
       if (active() && queue[0]?.start!==undefined) follow(queue[0]);
     },25);
+    let passage=kokoroPassage(run,cursor);
     // A single inference worker feeds a bounded queue. Schedule on the audio
     // clock while the previous passage plays, independent of UI callbacks.
     while (active() && cursor<run.words.length) {
       if (queue.length>=4) await new Promise(resolve=>{wake=resolve;});
       if (!active()) return;
-      const {audio,end}=prepareKokoro(run,cursor);
-      const {samples,times,error}=await audio;
+      const {tokens,end,paragraph}=passage;
+      const {samples,times,error}=await window.api.kokoro({
+        words:tokens, voice:voiceMenu.value.split(':')[1], rate:Number(speedMenu.value), paragraph
+      });
       if (!active()) return;
       if (error) throw error;
       const buffer=voiceContext.createBuffer(1,samples.length,24000);
@@ -2250,8 +2273,13 @@ async function speakKokoro(run) {
       source.connect(voiceContext.destination);
       queue.push({source,times,index:cursor,end,next:0});
       cursor=end;
-      // Buffer two passages on startup and after any underrun.
-      if (queue.length===1 && cursor<run.words.length) continue;
+      passage=cursor<run.words.length ? kokoroPassage(run,cursor) : null;
+      // A few short lines of dialogue can play faster than the next long
+      // sentence can be synthesized. Allow extra lead time in that case.
+      if (passage && queue[0].start===undefined && queue.length<4) {
+        const seconds=queue.reduce((sum,c)=>sum+c.source.buffer.duration,0);
+        if (queue.length<2 || seconds<passage.tokens.length*.32/Number(speedMenu.value)) continue;
+      }
       clearTimeout(loading);
       showSpeechState();
       for (const clip of queue) if (clip.start===undefined) schedule(clip);

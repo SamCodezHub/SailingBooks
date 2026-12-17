@@ -14,10 +14,11 @@ function shutdown() {
 }
 app.on('before-quit',shutdown);
 ipcMain.on('kokoro-stop',()=>{ if (pending) shutdown(); });
-ipcMain.handle('kokoro-generate',async (_, {words,voice,rate})=>{
+ipcMain.handle('kokoro-generate',async (_, {words,voice,rate,paragraph})=>{
   if (!available || !['af_heart','am_michael'].includes(voice) || ![0.75,1,1.25,1.5,2].includes(rate) ||
       !Array.isArray(words) || !words.length || words.length>100 ||
-      words.some(w=>typeof w.text!=='string'||w.text.length>280||typeof w.punct!=='string'||w.punct.length>4))
+      words.some(w=>typeof w.text!=='string'||w.text.length>280||typeof w.punct!=='string'||w.punct.length>4 ||
+        ![undefined,'','“'].includes(w.opening)))
     throw Error('Invalid narration request');
   if (pending) shutdown();
   clearTimeout(idle);
@@ -40,7 +41,7 @@ ipcMain.handle('kokoro-generate',async (_, {words,voice,rate})=>{
     return await new Promise(resolve=>{
       pending={id,resolve};
       idle=setTimeout(shutdown,60000);
-      worker.postMessage({words,voice,rate,id});
+      worker.postMessage({words,voice,rate,id,paragraph:!!paragraph});
     });
   } finally {
     if (serial===id) {

@@ -4,6 +4,7 @@ const fs = require('fs');
 const os = require('os');
 require('../kokoro.cjs');
 const kokoro = process.argv.includes('--kokoro');
+const selectedVoice = process.argv.includes('--michael') ? 'kokoro:am_michael' : 'kokoro:af_heart';
 
 app.setPath('userData', fs.mkdtempSync(path.join(os.tmpdir(), 'sb-ui-')));
 for (const [name, value] of Object.entries({
@@ -72,12 +73,12 @@ app.whenReady().then(async () => {
       const range = [...CSS.highlights.get('spoken-word')][0];
       trace.push([range.toString(),epubState.page,epubState.idx]);
     }; 1`);
-  await evaluate("voiceMenu.value = " + JSON.stringify(kokoro?'kokoro:af_heart':''));
+  await evaluate("voiceMenu.value = " + JSON.stringify(kokoro?selectedVoice:''));
   await click('speechToggle');
   await wait(350);
   result.speaking = await evaluate(kokoro ? '!!narration && !!window.api.kokoro' : 'speechSynthesis.speaking');
   for (let i=0;i<240 && await evaluate('!!narration');i++) await wait(250);
-  if (kokoro) result.speaking &&= await evaluate("voiceMenu.value==='kokoro:af_heart'");
+  if (kokoro) result.speaking &&= await evaluate("voiceMenu.value")===selectedVoice;
   result.trace = await evaluate('window.trace');
   result.followed = result.trace[0]?.[0] === 'Hello' && result.trace.some(([word,page])=>word === 'dear' && page === 1) && result.trace.some(([word,page])=>word === 'back' && page === 2);
   result.finished = await evaluate('epubState.idx === 1 && narration === null');
@@ -100,17 +101,21 @@ app.whenReady().then(async () => {
         clips.push({at,end:at+this.buffer.duration,queuedAt:this.context.currentTime});
         return play.call(this,at,...args);
       };
-      epubState.chapters=[{html:'<p>'+('The wind rose. We turned the ship around. The sun was setting over the water. ').repeat(5)+'Home at last.</p>'}];
+      epubState.chapters=[{html:'<p>“Did you see the light?” she asked. “Wait… there it is!” The wind rose behind us.</p>'+
+        '<p>There were 42 boats in the bay, and the light on the far side of the island moved slowly across the water until it reached the old lighthouse.</p>'+
+        '<p>“Turn the ship around,” said Dr. Lane. “We can still make it home before dark.”</p>'+
+        '<p>The clouds drifted away. As the sun went down, we sailed into the harbour. Home at last.</p>'}];
       gotoEpubChapter(0); 1`);
     await click('speechToggle');
     for(let i=0;i<480 && await evaluate('!!narration');i++) await wait(250);
     result.playback = await evaluate(`({
       gaps:clips.slice(1).map((c,i)=>Math.round(1000*(c.at-clips[i].end))),
       highlights:trace.length, last:trace.at(-1)?.[0], voice:voiceMenu.value,
+      matched:trace.map(t=>t[0]).join(' ')===epubState.chapters[0].html.replace(/<[^>]+>/g,' ').match(/[A-Za-z0-9]+/g).join(' '),
       queuedAhead:clips.slice(1).map(c=>Math.round(1000*(c.at-c.queuedAt)))
     })`);
     result.finished &&= result.playback.gaps.length>=3 && result.playback.gaps.every(ms=>ms===0)
-      && result.playback.last==='last' && result.playback.voice==='kokoro:af_heart';
+      && result.playback.matched && result.playback.last==='last' && result.playback.voice===selectedVoice;
   }
   console.log(JSON.stringify(result));
   app.exit(result.planRight <= result.controlsLeft && result.gearRight <= result.controlsLeft && result.drag === 'no-drag' && result.closed && result.followed && result.speaking && result.finished && result.scrollStart === 'Visible' && result.manual ? 0 : 1);
