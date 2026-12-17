@@ -68,6 +68,9 @@
       "node_modules/win-guid/**/*"
     ],
     "win": {
+      "fileAssociations": [
+        { "ext": "epub", "name": "Sailing Books EPUB", "description": "EPUB book" }
+      ],
       "icon": "assets/icon.ico",
       "target": [
         "nsis"

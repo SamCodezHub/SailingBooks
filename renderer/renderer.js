@@ -1176,7 +1176,7 @@ async function deleteBook(b) {
   toast('Book removed');
 }
 
-async function importPaths(paths, targetFolderId = null) {
+async function importPaths(paths, targetFolderId = state.currentFolderId) {
   if (!paths || !paths.length) return;
   const fileNameOf = item => typeof item === 'string' ? item : String(item && item.name || '');
   const supported = paths.filter(p => typeOf(fileNameOf(p)));
@@ -1194,7 +1194,7 @@ async function importPaths(paths, targetFolderId = null) {
     const book = {
       id: uid(), title: r.fileName.replace(/\.[^.]+$/, ''), author: '',
       type: t, fileName: r.fileName, storedPath: r.storedPath,
-      folderId: targetFolderId || state.currentFolderId || null,
+      folderId: targetFolderId || null,
       addedAt: Date.now(), cover: '', progress: 0
     };
     state.books.unshift(book);
@@ -1203,8 +1203,27 @@ async function importPaths(paths, targetFolderId = null) {
   }
   save(); render();
   toast(added + ' book(s) added' + (skipped ? ` · ${skipped} skipped` : ''));
-  // refresh covers lazily already done
+  return added;
 }
+
+// Shell launches always go to Unsorted, even if a folder is open.
+let shellImports = Promise.resolve();
+window.api?.onOpenEpubs?.(paths => {
+  shellImports = shellImports.then(async () => {
+    const added = await importPaths(paths, null);
+    if (!added) return;
+    if (currentBookId) closeReader();
+    if (settingsOpen()) closeSettings();
+    $('#navLocalLibrary').click();
+    resetChartUi();
+    state.currentFolderId = null;
+    state.search = $('#searchInput').value = '';
+    save();
+    render();
+    $('#looseSection').scrollIntoView({ block: 'start' });
+    toast(added === 1 ? 'Book added to Unsorted' : added + ' books added to Unsorted');
+  }).catch(error => toast('Import failed: ' + error.message));
+});
 
 window.addEventListener('sb-cloud-book-downloaded', async (event) => {
   const saved = event.detail || {};

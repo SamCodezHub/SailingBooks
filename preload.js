@@ -20,6 +20,7 @@ contextBridge.exposeInMainWorld('api', {
   // told which colour to be, or they disappear into a dark theme.
   setTitleBarOverlay: (options) => ipcRenderer.invoke('set-title-bar-overlay', options),
   importFiles: (paths) => ipcRenderer.invoke('import-files', paths),
+  onOpenEpubs: callback => ipcRenderer.on('open-epubs', (_event, paths) => callback(paths)),
   pickFiles: () => ipcRenderer.invoke('pick-files'),
   deleteFile: (p) => ipcRenderer.invoke('delete-file', p),
   fileExists: (p) => ipcRenderer.invoke('file-exists', p),

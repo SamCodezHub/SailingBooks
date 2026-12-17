@@ -8,6 +8,38 @@ let mainWindow = null;
 let tray = null;
 let isQuitting = false;
 
+// Resolve relative paths in the launching process, before Electron relays them.
+const launchBooks = process.argv.slice(app.isPackaged ? 1 : 2)
+  .filter(arg => !arg.startsWith('-') && /\.epub$/i.test(arg))
+  .map(arg => path.resolve(arg));
+const primary = app.requestSingleInstanceLock({ books: launchBooks });
+if (!primary) app.quit();
+
+let pendingBooks = [];
+let libraryReady = false;
+function deliverBooks() {
+  if (!libraryReady || !mainWindow || mainWindow.isDestroyed() || !pendingBooks.length) return;
+  mainWindow.webContents.send('open-epubs', pendingBooks);
+  pendingBooks = [];
+}
+function receiveLaunch(books) {
+  for (const file of books) {
+    if (typeof file === 'string' && path.isAbsolute(file) && /\.epub$/i.test(file)) pendingBooks.push(file);
+  }
+  if (app.isReady() && mainWindow) showMainWindow();
+  deliverBooks();
+}
+if (primary) {
+  if (process.platform !== 'darwin') receiveLaunch(launchBooks);
+  app.on('second-instance', (_event, _argv, _cwd, data) => {
+    receiveLaunch(Array.isArray(data?.books) ? data.books : []);
+  });
+  app.on('open-file', (event, file) => {
+    event.preventDefault();
+    receiveLaunch([file]);
+  });
+}
+
 function agentFile() { return path.join(app.getPath('userData'), 'cloud-server-agent.json'); }
 function cloudSessionFile() { return path.join(app.getPath('userData'), 'cloud-session.bin'); }
 function startCloudServerAgent(config) {
@@ -124,6 +156,11 @@ function createWindow() {
     }
   });
   mainWindow = win;
+  win.webContents.on('did-start-loading', () => { libraryReady = false; });
+  win.webContents.on('did-finish-load', () => {
+    libraryReady = true;
+    deliverBooks();
+  });
   if (process.platform === 'win32') {
     win.on('close', (event) => {
       if (isQuitting) return;
@@ -172,7 +209,7 @@ function createTray() {
   tray.on('double-click', showMainWindow);
 }
 
-app.whenReady().then(() => {
+if (primary) app.whenReady().then(() => {
   libraryDir();
   const agent = readAgentConfig();
   if (agent) startCloudServerAgent(agent);
