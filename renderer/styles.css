@@ -1210,6 +1210,25 @@ body.window-inactive #topbar, body.window-inactive #readerBar {
   .server-register { grid-template-columns:1fr; }
 }
 
+/* A compact desktop window can still show the account, plan, settings and
+   caption controls together. Let the search field yield space and truncate a
+   long account name before it reaches the controls. */
+@media (min-width:761px) and (max-width:1040px) {
+  html[data-window-controls="custom"] #topbar { gap:10px; }
+  html[data-window-controls="custom"] .topbar-brand { gap:7px; font-size:13px; }
+  html[data-window-controls="custom"] .brand-mark { width:30px; height:30px; }
+  html[data-window-controls="custom"] .library-nav { gap:2px; min-width:0; }
+  html[data-window-controls="custom"] .nav-tab { padding:6px 7px; font-size:11px; }
+  html[data-window-controls="custom"] .search-wrap { flex:1 1 70px; min-width:40px; }
+  html[data-window-controls="custom"] .account-group { min-width:0; margin-right:36px; gap:6px; }
+  html[data-window-controls="custom"] .account-btn {
+    max-width:146px; min-width:0; overflow:hidden; text-overflow:ellipsis;
+  }
+  html[data-window-controls="custom"] .account-plan-pill {
+    max-width:78px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  }
+}
+
 /* Phones: the bar runs out of room long before the desktop does. Put account
    controls on the first row and the library tabs and flexible search field on
    the second. */

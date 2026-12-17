@@ -2247,8 +2247,17 @@ function syncTitleBar(theme) {
  * difference of percentages, and `right` will not take a percentage, so the gear
  * silently stayed put while everything else moved. */
 function syncCaptionReserve() {
-  const wco = navigator.windowControlsOverlay;
   const root = document.documentElement;
+  // Electron draws its own controls in the app bar. The Window Controls
+  // Overlay API can report an empty title-bar area there, which would erase
+  // the CSS reserve and let the account group run underneath those buttons.
+  if (root.dataset.windowControls === 'custom') {
+    const controls = $('#windowControls');
+    const reserve = controls ? Math.ceil(controls.getBoundingClientRect().width) : 0;
+    if (reserve > 0) root.style.setProperty('--caption-reserve', reserve + 'px');
+    return;
+  }
+  const wco = navigator.windowControlsOverlay;
   if (!wco || typeof wco.getTitlebarAreaRect !== 'function') return;
   // With no overlay in play the platform hands back a rect of nothing, and the
   // honest answer is then "no buttons to make room for" - not the whole window.
@@ -3176,7 +3185,13 @@ $('#setResetTheme').onclick = () => { applyTheme('light'); save(); syncSettingsU
 $('#settingsPanel').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.tagName === 'BUTTON') e.target.click(); });
 
 $('#btnToc').onclick = () => { $('#tocDrawer').classList.contains('hidden') ? openToc() : closeToc(); };
-$('#btnTocClose').onclick = closeToc;
+// Delegate from the stable drawer so the close control still works if its
+// contents are refreshed while audiobook chapters load.
+$('#tocDrawer').addEventListener('click', (e) => {
+  if (!e.target.closest?.('#btnTocClose')) return;
+  e.preventDefault();
+  closeToc();
+});
 $('#btnChapterPrev').onclick = () => {
   const b = currentBook();
   if (!b) return;
