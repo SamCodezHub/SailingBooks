@@ -6,7 +6,7 @@ const dir = path.resolve(__dirname, '../../release/kokoro');
 fs.mkdirSync(dir, {recursive:true});
 const base = 'https://huggingface.co/shawnahmed/Kokoro-82M-v1.0-ONNX-timestamped/resolve/02ff6fe940737afa4ecac05273a1633ba0bfda33/';
 const assets = {
-  'onnx/model_quantized.onnx':'f26ee4bb4e77f02282dfd3b135282b47a89fa60d6839dd42aa596dace4686d5b',
+  'onnx/model.onnx':'45e6d0d8fd257386edf18b02c64934777ec2017ebb35d7d7e29ea138cb8de9a0',
   'voices/af_heart.bin':'d583ccff3cdca2f7fae535cb998ac07e9fcb90f09737b9a41fa2734ec44a8f0b',
   'voices/am_michael.bin':'1d1f21dd8da39c30705cd4c75d039d265e9bc4a2a93ed09bc9e1b1225eb95ba1',
   'tokenizer.json':'77a02c8e164413299b4b4c403b14f8e0e1c1b727db4d46a09d6327b861060a34'

@@ -8,7 +8,7 @@ module.exports = async function afterPack({electronPlatformName,appOutDir}) {
   const src = path.resolve(__dirname,'../../release/kokoro');
   const dest = path.join(appOutDir,'resources','kokoro');
   fs.mkdirSync(dest,{recursive:true});
-  for (const file of ['worker.cjs','tokenizer.json','model_quantized.onnx','af_heart.bin','am_michael.bin',
+  for (const file of ['worker.cjs','tokenizer.json','model.onnx','af_heart.bin','am_michael.bin',
       'LICENSE-Apache-2.0.txt','LICENSE-ONNX.txt','ONNX-ThirdPartyNotices.txt','NOTICE.txt',
       'node_modules/onnxruntime-node','node_modules/onnxruntime-common','node_modules/phonemizer']) {
     fs.cpSync(path.join(src,file),path.join(dest,file),{recursive:true});

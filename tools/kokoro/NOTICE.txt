@@ -4,7 +4,7 @@ https://huggingface.co/hexgrad/Kokoro-82M
 ONNX conversion by onnx-community, timestamp output by shawnahmed
 https://huggingface.co/shawnahmed/Kokoro-82M-v1.0-ONNX-timestamped
 Revision 02ff6fe940737afa4ecac05273a1633ba0bfda33
-Unmodified quantized model, tokenizer and Heart and Michael voice data.
+Unmodified full-precision model, tokenizer and Heart and Michael voice data.
 
 ONNX Runtime 1.21.0 by Microsoft, MIT. See LICENSE-ONNX.txt and ONNX-ThirdPartyNotices.txt.
 Phonemizer.js 1.2.1 by Xenova, Apache License 2.0

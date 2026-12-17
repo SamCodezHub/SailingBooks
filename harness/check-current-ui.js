@@ -93,6 +93,25 @@ app.whenReady().then(async () => {
   await click('speechToggle');
   await click('btnPageNext');
   result.manual = await evaluate("narration === null && !CSS.highlights.has('spoken-word') && epubState.page === 1");
+  if (kokoro) {
+    await evaluate(`window.clips=[]; window.trace=[];
+      const play=AudioBufferSourceNode.prototype.start;
+      AudioBufferSourceNode.prototype.start=function(at,...args){
+        clips.push({at,end:at+this.buffer.duration,queuedAt:this.context.currentTime});
+        return play.call(this,at,...args);
+      };
+      epubState.chapters=[{html:'<p>'+('The wind rose. We turned the ship around. The sun was setting over the water. ').repeat(5)+'Home at last.</p>'}];
+      gotoEpubChapter(0); 1`);
+    await click('speechToggle');
+    for(let i=0;i<480 && await evaluate('!!narration');i++) await wait(250);
+    result.playback = await evaluate(`({
+      gaps:clips.slice(1).map((c,i)=>Math.round(1000*(c.at-clips[i].end))),
+      highlights:trace.length, last:trace.at(-1)?.[0], voice:voiceMenu.value,
+      queuedAhead:clips.slice(1).map(c=>Math.round(1000*(c.at-c.queuedAt)))
+    })`);
+    result.finished &&= result.playback.gaps.length>=3 && result.playback.gaps.every(ms=>ms===0)
+      && result.playback.last==='last' && result.playback.voice==='kokoro:af_heart';
+  }
   console.log(JSON.stringify(result));
   app.exit(result.planRight <= result.controlsLeft && result.gearRight <= result.controlsLeft && result.drag === 'no-drag' && result.closed && result.followed && result.speaking && result.finished && result.scrollStart === 'Visible' && result.manual ? 0 : 1);
 }).catch(error => { console.error(error); app.exit(1); });

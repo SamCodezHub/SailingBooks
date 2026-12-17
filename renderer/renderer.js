@@ -2135,9 +2135,8 @@ function showSpeechState() {
   $('#speechStop').disabled = $('#speechBack').disabled = !narration;
 }
 function interruptSpeech() {
-  if (narration.prepared || narration.current?.kokoro) window.api?.cancelKokoro?.();
+  if (narration.current?.kokoro) window.api?.cancelKokoro?.();
   narration.current?.cancelAudio?.();
-  narration.prepared = null;
   narration.current = null;
   clearTimeout(narration.next);
   speech?.cancel();
@@ -2165,58 +2164,98 @@ $('#speechSleep').onchange = sleepTimer;
 let voiceContext;
 function prepareKokoro(run,index) {
   const {words,text} = run;
-  let end = index+1;
-  while (end < words.length && words[end].first !== end &&
-         words[end].end-words[index].index < 155) end++;
+  // Keep passages similar in length, joining short sentences and preferring
+  // punctuation when a longer passage needs to be split.
+  let end=index+1, boundary=0;
+  while (end<words.length && words[end].end-words[index].index<112) {
+    if (words[end].first===end && words[end-1].end-words[index].index>=64) {
+      boundary=end;
+      break;
+    }
+    if (words[end-1].end-words[index].index>=70 &&
+        /[,;:—]/.test(text.slice(words[end-1].end,words[end].index))) boundary=end;
+    end++;
+  }
+  if (boundary && end<words.length) end=boundary;
   const tokens = words.slice(index,end).map((word,i)=>{
     const tail = text.slice(word.end,words[index+i+1]?.index ?? word.to);
-    return {text:text.slice(word.index,word.end),punct:tail.replace(/[^.,;:!?—…]/g,'').slice(0,3)};
+    return {text:text.slice(word.index,word.end),punct:tail.replace(/[^.,;:!?—…]/g,'').slice(0,3) || (tail.includes('\n') ? '.' : '')};
   });
-  const audio = window.api.kokoro({words:tokens,voice:voiceMenu.value.split(':')[1],rate:Number(speedMenu.value)})
-    .catch(error=>({error}));
-  return {audio,end};
+  return {end,audio:window.api.kokoro({words:tokens,voice:voiceMenu.value.split(':')[1],rate:Number(speedMenu.value)})};
 }
 async function speakKokoro(run) {
-  const index = run.index;
   const job = run.current = {kokoro:true};
   const active = () => narration===run && run.current===job;
+  const queue=[];
+  let cursor=run.index, until=0, tick, loading, wake;
+  function buffering() {
+    clearTimeout(loading);
+    loading=setTimeout(()=>{if (active()) $('#speechToggle').textContent='Loading…';},400);
+  }
+  job.cancelAudio=()=>{
+    clearInterval(tick);
+    clearTimeout(loading);
+    for (const {source,start} of queue) {
+      source.onended=null;
+      if (start!==undefined) source.stop();
+      source.disconnect();
+    }
+    wake?.();
+  };
+  function follow(clip) {
+    const elapsed=voiceContext.currentTime-clip.start;
+    while (clip.next<clip.times.length && elapsed>=clip.times[clip.next])
+      followWord(run,clip.index+clip.next++);
+  }
+  function schedule(clip) {
+    clip.start=Math.max(until,voiceContext.currentTime+.015);
+    until=clip.start+clip.source.buffer.duration;
+    clip.source.onended=()=>{
+      if (!active()) return;
+      follow(clip);
+      clip.source.disconnect();
+      queue.shift();
+      run.spoken=true;
+      run.index=clip.end;
+      wake?.();
+      if (clip.end===run.words.length) {
+        clearInterval(tick);
+        run.current=null;
+        speakPassage();
+      } else if (!queue.length) buffering();
+    };
+    clip.source.start(clip.start);
+  }
   try {
     voiceContext ??= new AudioContext({sampleRate:24000});
     await voiceContext.resume();
     if (!active()) return;
-    const {audio,end} = run.prepared || prepareKokoro(run,index);
-    run.prepared=null;
-    const loading = setTimeout(()=>{if (active()) $('#speechToggle').textContent='Loading…';},400);
-    const {samples,times,error} = await audio;
-    clearTimeout(loading);
-    if (!active()) return;
-    if (error) throw error;
-    showSpeechState();
-    const buffer = voiceContext.createBuffer(1,samples.length,24000);
-    buffer.copyToChannel(samples,0);
-    const source = voiceContext.createBufferSource();
-    source.buffer=buffer;
-    source.connect(voiceContext.destination);
-    let tick, next=0;
-    job.cancelAudio=()=>{ clearInterval(tick); source.onended=null; source.stop(); source.disconnect(); };
-    source.onended=()=>{
-      clearInterval(tick);
-      source.disconnect();
-      if (!active()) return;
-      run.current=null;
-      run.spoken=true;
-      run.index=end;
-      speakPassage();
-    };
-    const start=voiceContext.currentTime;
-    source.start(start);
+    buffering();
     tick=setInterval(()=>{
-      if (!active()) return;
-      const elapsed=voiceContext.currentTime-start;
-      while (next<times.length && elapsed>=times[next]) followWord(run,index+next++);
+      if (active() && queue[0]?.start!==undefined) follow(queue[0]);
     },25);
-    // Generate just one sentence ahead while this one plays.
-    if (end<run.words.length) run.prepared=prepareKokoro(run,end);
+    // A single inference worker feeds a bounded queue. Schedule on the audio
+    // clock while the previous passage plays, independent of UI callbacks.
+    while (active() && cursor<run.words.length) {
+      if (queue.length>=4) await new Promise(resolve=>{wake=resolve;});
+      if (!active()) return;
+      const {audio,end}=prepareKokoro(run,cursor);
+      const {samples,times,error}=await audio;
+      if (!active()) return;
+      if (error) throw error;
+      const buffer=voiceContext.createBuffer(1,samples.length,24000);
+      buffer.copyToChannel(samples,0);
+      const source=voiceContext.createBufferSource();
+      source.buffer=buffer;
+      source.connect(voiceContext.destination);
+      queue.push({source,times,index:cursor,end,next:0});
+      cursor=end;
+      // Buffer two passages on startup and after any underrun.
+      if (queue.length===1 && cursor<run.words.length) continue;
+      clearTimeout(loading);
+      showSpeechState();
+      for (const clip of queue) if (clip.start===undefined) schedule(clip);
+    }
   } catch (error) {
     if (!active()) return;
     console.warn('Kokoro unavailable',error);

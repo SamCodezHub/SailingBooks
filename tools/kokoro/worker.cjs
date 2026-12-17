@@ -4,7 +4,7 @@ const { phonemize } = require('phonemizer');
 const fs = require('node:fs');
 const path = require('node:path');
 const vocab = require('./tokenizer.json').model.vocab;
-const session = ort.InferenceSession.create(path.join(__dirname,'model_quantized.onnx'), {
+const session = ort.InferenceSession.create(path.join(__dirname,'model.onnx'), {
   executionProviders:['cpu'], intraOpNumThreads:3, interOpNumThreads:1
 });
 const styles = new Map();
@@ -46,9 +46,17 @@ async function generate({words, voice, rate}) {
   const samples = result.waveform.data;
   const frames = [0];
   for (const n of result.pred_dur.data) frames.push(frames.at(-1)+Number(n));
+  if (!samples.every(Number.isFinite)) throw Error('Invalid Kokoro audio');
   if (!samples.length || frames.length!==ids.length+1 || !frames.at(-1)) throw Error('Invalid Kokoro output');
   const times = offsets.map(i=>frames[i]/frames.at(-1)*samples.length/24000);
-  return {samples,times};
+  // Trim only quiet padding outside the spoken range, retaining a breath
+  // at either edge and leaving all pauses within the passage untouched.
+  let left=0, right=samples.length;
+  while (left<times[0]*24000 && Math.abs(samples[left])<.002) left++;
+  while (right>times.at(-1)*24000 && Math.abs(samples[right-1])<.002) right--;
+  left=Math.max(0,left-1440);
+  right=Math.min(samples.length,right+3360);
+  return {samples:samples.slice(left,right),times:times.map(t=>Math.max(0,t-left/24000))};
 }
 if (process.parentPort) {
   process.parentPort.on('message',async ({data})=>{
