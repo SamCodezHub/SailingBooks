@@ -4,28 +4,94 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Create account · Sailing Books</title>
+<link rel="icon" href="/assets/icon-header.png">
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f3f8fc;color:#29435d;font:16px/1.5 "Segoe UI",system-ui,sans-serif}header{padding:16px 24px;border-bottom:1px solid #d6e3ec}a{color:#386f99}header a{display:inline-flex;align-items:center;gap:10px;text-decoration:none;font-weight:700;color:inherit}img{width:36px;height:36px;border-radius:10px}main{max-width:500px;margin:48px auto;padding:28px;background:white;border:1px solid #d6e3ec;border-radius:20px;box-shadow:0 15px 40px #29435d15}h1{margin:0;letter-spacing:-.05em;font-size:36px}p{color:#526779}fieldset{border:0;padding:0;margin:20px 0}legend,label{font-weight:600}label.field{display:block;margin:14px 0}input[type=email],input[type=password]{display:block;width:100%;padding:12px;margin-top:5px;border:1px solid #b8cddd;border-radius:10px;font:inherit}label.option{display:flex;align-items:center;gap:10px;border:1px solid #d6e3ec;border-radius:10px;padding:12px;margin:8px 0}button{width:100%;border:0;border-radius:12px;padding:13px;background:#386f99;color:white;font:inherit;font-weight:700;cursor:pointer}button:disabled{opacity:.6}#status{overflow-wrap:anywhere}@media(max-width:550px){main{margin:20px 12px;padding:20px}}
-</style>
-<style>
-.field input{display:block;width:100%;padding:12px;margin-top:5px;border:1px solid #b8cddd;border-radius:10px;font:inherit;color:#29435d;background:#fff}
+*{box-sizing:border-box}
+body{margin:0;color:#142e3c;background:#f5efdf;font:16px/1.5 'Segoe UI',sans-serif}
+header{display:flex;align-items:center;justify-content:space-between;padding:18px 6%;border-bottom:1px solid #cbbfa5}
+a{display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none;font:bold 24px Georgia}
+svg{width:38px;height:38px}
+button{cursor:pointer;color:inherit;font:inherit;background:none;border:0}
+#motion{border:1px solid #bcb29b;border-radius:50%;width:36px;height:36px}
+main{width:min(1040px,92%);margin:clamp(28px,6vh,80px) auto;display:grid;grid-template-columns:46% 54%;perspective:1600px;box-shadow:0 5px #d1bd98,0 9px #1c3941,0 24px 54px #37230924;border-radius:12px;background:#143947}
+aside{position:relative;display:grid;align-content:center;justify-items:center;text-align:center;padding:48px 9%;color:#fff5df;overflow:hidden;border-radius:12px 0 0 12px;background:#123845;transition:background 1s}
+aside:before{content:"";position:absolute;inset:15px;border:1px solid #dbbd8066;pointer-events:none}
+.plate{position:relative;width:90%;aspect-ratio:1;margin:22px auto 38px;display:grid;place-items:center;isolation:isolate}
+.frame{display:grid;place-items:center;overflow:hidden;isolation:isolate}
+.frame,.plate:after{content:"";position:absolute;inset:0;background:#faf5e8;z-index:-1;animation:tide 9s infinite ease-in-out}
+.plate:after{inset:-4%;background:none;border:1px solid #e6c688;animation-delay:-1s;rotate:14deg}
+@keyframes tide{0%,100%{border-radius:50%}33%{border-radius:50% 50% 8% 8%}66%{border-radius:15% 65% 15% 65%}}
+img{width:82%;mix-blend-mode:multiply;animation:sail 6s infinite ease-in-out;transition:scale .9s,rotate .9s}
+@keyframes sail{50%{transform:translateY(-4%) rotate(2deg)}}
+.star{position:absolute;color:#ecc985;top:-9%;right:0;font:42px Georgia;animation:spin 16s linear infinite}
+.star:last-child{top:auto;right:auto;left:-4%;bottom:0;font-size:28px}
+@keyframes spin{to{transform:rotate(360deg)}}
+aside strong{font:italic 34px Georgia;color:#efcf94}
+aside p{max-width:310px;margin:12px auto 0}
+main:has([value=library]:checked) aside{background:#75402c}
+main:has([value=library]:checked) img{scale:.91;rotate:-6deg}
+main:has([value=library]:checked) .plate{transform:rotateY(360deg)}
+.plate{transition:transform 1s ease-in-out}
+section{background:linear-gradient(90deg,#c9baa0,#f5eddc 4%,#fffbf0 13%);padding:46px 11% 32px;border-radius:0 12px 12px 0;transform-origin:left;animation:open 1s ease-out}
+@keyframes open{from{transform:rotateY(-65deg)}}
+h1{font:normal clamp(36px,3.7vw,54px)/1.1 Georgia;letter-spacing:-.045em;margin:0}
+section p{margin:12px 0 22px;color:#475b60}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+legend,.field{font-weight:600;font-size:15px;padding:0}
+.types{position:relative;display:flex;background:#eee6d4;border-radius:24px;margin-top:6px;isolation:isolate}
+.types:before{content:"";position:absolute;inset:0 50% 0 0;background:#116266;border-radius:24px;transition:transform .55s cubic-bezier(.2,.85,.3,1.12),background .5s;z-index:-1}
+.types:has([value=library]:checked):before{transform:translateX(100%);background:#88442d}
+.option{width:50%;text-align:center;cursor:pointer;padding:10px;position:relative;transition:color .3s}
+.option input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.option:has(:checked){color:white}
+.option:has(:focus-visible){outline:3px solid #b35b30;border-radius:30px}
+.field{display:block;margin-top:18px}
+.field input{width:100%;display:block;padding:11px 12px;background:#fffdf7;border:1px solid #b6ab94;border-radius:6px;font:16px 'Segoe UI',sans-serif;color:inherit;margin-top:6px;transition:border-radius .45s,box-shadow .4s}
+.field input:focus{outline:2px solid #116266;border-radius:20px 6px;box-shadow:0 6px 16px #11626620}
 .password-wrap{position:relative}
-.password-wrap input{padding-right:80px}
-#togglePassword{position:absolute;right:6px;top:7px;width:auto;padding:7px 10px;background:#edf5fa;color:#2f5e82;font-size:14px}
-.password-help{display:block;font-size:13px;font-weight:400;color:#526779;margin-top:4px}
+#password{padding-right:72px}
+#togglePassword{position:absolute;right:7px;top:6px;color:#116266;padding:5px 10px}
+small,.password-help{font:13px/1.4 'Segoe UI',sans-serif;color:#475b60}
+button[type=submit]{margin-top:22px;padding:13px;width:100%;border-radius:6px;background:#142e3c;color:white;font-weight:600;transition:.45s}
+button[type=submit]:hover{border-radius:30px;background:#116266}
+button:disabled{opacity:.7}
+#status{margin:12px 0 0;color:#8e3824}
+#status:empty{margin:0}
+@media(max-width:760px){
+main{display:block;width:min(94%,530px);margin:16px auto 40px}
+header{padding:10px 5%}a{font-size:21px}
+aside{display:flex;gap:6%;text-align:left;padding:25px 7%;align-items:center;border-radius:12px 12px 0 0}
+aside:before{inset:8px}.plate{width:28%;flex-shrink:0;margin:0}.star{font-size:18px!important}
+aside strong{font-size:24px}aside p{font-size:13px;margin:4px 0}
+section{padding:26px 7%;background:#fffbf0;border-radius:0 0 12px 12px}
+section p{font-size:15px;margin-bottom:14px}.field{margin-top:13px}}
+:root:not(.moving) *, :root:not(.moving) *:before,:root:not(.moving) *:after{animation:none!important;transition:none!important}
+.frame,.plate:after{border-radius:50%}
 </style>
 </head>
 <body>
-<header><a href="/"><img src="/assets/icon-header.png" alt="">Sailing Books</a></header>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="ship" viewBox="0 0 44 44"><path fill="currentColor" d="M21 2v29H4Q16 17 21 2M24 9q2 13 16 22H24zm-22 24h40l-7 6H10z"/><path fill="#b44b30" d="M24 2v5l13-2z"/></symbol>
+<symbol id="get" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></symbol>
+</defs></svg>
+
+<header><a href="/"><svg aria-hidden="true"><use href="#ship"/></svg>Sailing Books</a><button id="motion" aria-label="Pause animations">Ⅱ</button></header>
 <main>
+<aside>
+<div class="plate" aria-hidden="true"><span class="star">✦</span><div class="frame"><img src="/assets/voyage.png" alt=""></div><span class="star">✦</span></div>
+<div aria-live="polite"><strong>Personal account</strong><p>Upload your books to your Online Library and access them on another device.</p></div>
+</aside>
+<section>
 <h1>Create an account</h1>
-<p>Choose a free account type and a username. Sign in through the Sailing Books app after creating your account.</p>
+<p>Choose a free account, then sign in through the Sailing Books app.</p>
 <form id="signup">
 <fieldset><legend>Account type</legend>
+<div class="types">
 <label class="option"><input type="radio" name="type" value="personal" checked> Personal</label>
 <label class="option"><input type="radio" name="type" value="library"> Library</label>
-</fieldset>
-<label class="field">Username<input type="text" name="username" autocomplete="username" maxlength="32" required></label>
+</div></fieldset>
+<label class="field">Username<input type="text" name="username" autocomplete="username" maxlength="32" pattern="[A-Za-z0-9_\-]{1,32}" required>
+<small>Use up to 32 letters, numbers, underscores or hyphens.</small></label>
 <div class="field"><label for="password">Password</label>
 <div class="password-wrap"><input id="password" type="password" name="password" autocomplete="new-password" minlength="8" maxlength="128" required>
 <button type="button" id="togglePassword" aria-pressed="false">Show</button></div>
@@ -33,8 +99,24 @@
 <button type="submit">Create account</button>
 <p id="status" role="status" aria-live="polite"></p>
 </form>
+</section>
 </main>
 <script>
+const q=s=>document.querySelector(s), root=document.documentElement;
+const motion=q('#motion');
+function setMotion(on){
+ root.classList.toggle('still',!on);root.classList.toggle('moving',on);
+ motion.title=on?'Pause animations':'Play animations';motion.setAttribute('aria-label',motion.title);motion.textContent=on?'Ⅱ':'▶';
+}
+setMotion(!matchMedia('(prefers-reduced-motion: reduce)').matches);
+motion.onclick=()=>setMotion(root.classList.contains('still'));
+function showAccount(){
+  const library=q('[value=library]').checked;
+  q('aside strong').textContent=library?'Library account':'Personal account';
+  q('aside p').textContent=library?'Manage a shared library and add borrowers by their Sailing Books usernames.':'Upload your books to your Online Library and access them on another device.';
+}
+q('.types').addEventListener('change',showAccount);
+addEventListener('pageshow',showAccount);
 const form=document.querySelector('#signup'), statusEl=document.querySelector('#status');
 const password=document.querySelector('#password'), toggle=document.querySelector('#togglePassword');
 toggle.addEventListener('click',()=>{
