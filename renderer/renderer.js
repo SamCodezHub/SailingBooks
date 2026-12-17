@@ -1930,6 +1930,7 @@ function renderEpubChapter(fragment) {
   if (!st || !st.book || currentBookId !== st.book.id) return;
   const ch = st.chapters[st.idx];
   if (!ch) return;
+  updateChapterNav();
   const mode = epubMode();
   $('#epubScroll').classList.toggle('hidden', mode !== 'scroll');
   $('#epubPaged').classList.toggle('hidden', mode !== 'pages');
@@ -1978,7 +1979,8 @@ function paginateEpub() {
   updateChapterNav();
 }
 
-function gotoEpubPage(p) {
+function gotoEpubPage(p, narrating = false) {
+  if (!narrating) stopReading();
   const st = epubState;
   if (!st || !st.pages) return;
   st.page = Math.min(Math.max(0, p), st.pages - 1);
@@ -2028,6 +2030,7 @@ function jumpToFragment(fragment, paged) {
 function setViewMode(m) {
   if (WEB) return;                          // the phone reads in scroll mode only
   if (state.settings.readMode === m) return;
+  stopReading();
   captureEpubProgress();
   state.settings.readMode = m;
   save();
@@ -2050,60 +2053,163 @@ if (speech) {
   loadVoices();
 }
 
+// Keep the text and its DOM offsets together. Highlight ranges do not change
+// line wrapping, including words that span inline emphasis or links.
+function narrationText(host) {
+  const spans = [];
+  let text = '', block;
+  const walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT);
+  const skip = 'script,style,nav,rt,[hidden],[aria-hidden="true"],[role="doc-pagebreak"],[role="doc-noteref"],[role="doc-footnote"],[epub\\:type~="pagebreak"],[epub\\:type~="noteref"]';
+  for (let node; (node = walker.nextNode());) {
+    const parent = node.parentElement;
+    if (parent.closest(skip) || !parent.checkVisibility({visibilityProperty:true})) continue;
+    const next = parent.closest('p,li,h1,h2,h3,h4,h5,h6,div,blockquote,section,figcaption,td,pre');
+    if (next !== block || node.previousSibling?.nodeName === 'BR') text += '\n';
+    block = next;
+    spans.push({node, start:text.length});
+    text += node.data.replace(/\s/g,' ');
+  }
+  const words = [];
+  let span = 0;
+  const point = offset => {
+    while (span+1 < spans.length && spans[span+1].start <= offset) span++;
+    return [spans[span].node, offset - spans[span].start];
+  };
+  const sentences = new Intl.Segmenter(undefined, {granularity:'sentence'});
+  const tokenizer = new Intl.Segmenter(undefined, {granularity:'word'});
+  for (const sentence of sentences.segment(text)) {
+    const first = words.length;
+    for (const token of tokenizer.segment(sentence.segment)) {
+      if (!token.isWordLike) continue;
+      const index = sentence.index + token.index, end = index + token.segment.length;
+      const startPoint = point(index), endPoint = point(end-1);
+      endPoint[1]++;
+      words.push({index, end, first, from:sentence.index, to:sentence.index+sentence.segment.length,
+        range() {
+          const range = new Range();
+          range.setStart(...startPoint);
+          range.setEnd(...endPoint);
+          return range;
+        }});
+    }
+  }
+  return {host,text,words};
+}
+function wordPage(host, rect) {
+  // Both rectangles include the same animated translation.
+  const box = host.getBoundingClientRect();
+  return Math.max(0, Math.floor((rect.left - box.left + 28) / (box.width + 56)));
+}
+function visibleStart({host,words}) {
+  const paged = epubMode() === 'pages';
+  const top = $('#epubScroll').getBoundingClientRect().top;
+  let low = 0, high = words.length;
+  while (low < high) {
+    const mid = (low + high) >> 1;
+    const rect = words[mid].range().getClientRects()[0];
+    if (!rect || (paged ? wordPage(host,rect) < epubState.page : rect.bottom <= top)) low = mid+1;
+    else high = mid;
+  }
+  return low;
+}
+function followWord(run, index) {
+  const range = run.words[index].range();
+  const rect = range.getClientRects()[0];
+  run.index = index;
+  if (!rect) return;
+  if (epubMode() === 'pages') {
+    const page = wordPage(run.host, rect);
+    if (page !== epubState.page) gotoEpubPage(page,true);
+  } else {
+    const sc = $('#epubScroll'), box = sc.getBoundingClientRect();
+    if (rect.bottom > box.bottom || rect.top < box.top - 1) sc.scrollTop += rect.top - box.top - 24;
+  }
+  if (CSS.highlights) CSS.highlights.set('spoken-word', new Highlight(range));
+}
 function showSpeechState() {
   const button = $('#speechToggle');
   button.textContent = !narration ? 'Read aloud' : narration.paused ? 'Resume' : 'Pause';
   button.classList.toggle('speaking', !!narration && !narration.paused);
-  $('#speechStop').classList.toggle('hidden', !narration);
+  $('#speechStop').disabled = $('#speechBack').disabled = !narration;
+}
+function interruptSpeech() {
+  narration.current = null;
+  clearTimeout(narration.next);
+  speech.cancel();
 }
 function stopReading() {
   if (!narration) return;
+  interruptSpeech();
+  clearTimeout(narration.timer);
   narration = null;
-  speech.cancel();
+  CSS.highlights?.delete('spoken-word');
   showSpeechState();
 }
+function sleepTimer() {
+  const run = narration;
+  if (!run) return;
+  clearTimeout(run.timer);
+  const minutes = Number($('#speechSleep').value);
+  if (minutes && !run.paused) run.timer = setTimeout(() => {
+    $('#speechSleep').value = '0';
+    if (narration === run && !run.paused) $('#speechToggle').click();
+  }, minutes * 60000);
+}
+$('#speechSleep').onchange = sleepTimer;
+
 function speakPassage() {
   const run = narration;
   if (!run || run.paused || !epubState) return;
-  while (!run.parts.length) {
-    if (run.started) {
-      if (epubState.idx + 1 >= epubState.chapters.length) {
-        stopReading();
-        toast(run.spoken ? 'Finished reading' : 'No readable text found');
-        return;
-      }
-      gotoEpubChapter(epubState.idx + 1, '', false, true);
+  if (run.index >= run.words.length) {
+    if (epubState.idx + 1 >= epubState.chapters.length) {
+      stopReading();
+      toast(run.spoken ? 'Finished reading' : 'No readable text found');
+      return;
     }
-    run.started = true;
-    const host = $(epubMode() === 'pages' ? '#pagedInner' : '#epubContent');
-    const text = host.innerText.trim();
-    // Keep sentence boundaries when possible and bound long unpunctuated text.
-    for (const { segment } of new Intl.Segmenter(undefined, { granularity: 'sentence' }).segment(text)) {
-      let rest = segment.trim();
-      while (rest.length > 220) {
-        const space = rest.lastIndexOf(' ', 220);
-        const cut = space > 80 ? space : 220;
-        run.parts.push(rest.slice(0, cut));
-        rest = rest.slice(cut).trim();
-      }
-      if (rest) run.parts.push(rest);
-    }
-    run.parts.reverse();
+    CSS.highlights?.delete('spoken-word');
+    gotoEpubChapter(epubState.idx + 1, '', false, true);
+    Object.assign(run, narrationText(run.host), {index:0});
+    run.next = setTimeout(speakPassage, run.words.length ? 450 : 0);
+    return;
   }
-  const utterance = new SpeechSynthesisUtterance(run.parts.at(-1));
+  const {words,text,index} = run;
+  const start = words[index];
+  // Preserve punctuation and dialogue. Group complete sentences within a
+  // paragraph, bounding unusually long sentences at a word boundary.
+  const from = index === start.first ? start.from : start.index;
+  let end = index+1;
+  while (end < words.length && words[end].end-from < 280) {
+    if (words[end].first === end && (words[end].to-from > 280 ||
+        text.slice(words[end-1].end,words[end].index).includes('\n'))) break;
+    end++;
+  }
+  const to = end < words.length && words[end].first !== end ? words[end].index : words[end-1].to;
+  const passage = text.slice(from,to);
+  const leading = passage.length - passage.trimStart().length;
+  const utterance = new SpeechSynthesisUtterance(passage.trim());
   run.current = utterance;
+  const active = () => narration === run && run.current === utterance;
   const voices = speech.getVoices().filter(v => v.localService);
   utterance.voice = voices.find(v => v.voiceURI === voiceMenu.value) ||
     voices.find(v => v.default) || voices[0] || null;
   utterance.rate = Number(speedMenu.value);
+  utterance.onstart = () => { if (active()) followWord(run,index); };
+  utterance.onboundary = event => {
+    if (!active() || event.name === 'sentence') return;
+    const offset = from + leading + event.charIndex;
+    let i = run.index;
+    while (i+1 < end && words[i+1].index <= offset) i++;
+    followWord(run,i);
+  };
   utterance.onend = () => {
-    if (narration !== run || run.current !== utterance) return;
+    if (!active()) return;
+    run.current = null;
     run.spoken = true;
-    run.parts.pop();
-    speakPassage();
+    run.index = end;
+    run.next = setTimeout(speakPassage, text.slice(words[end-1].end,words[end]?.index).includes('\n') ? 160 : 0);
   };
   utterance.onerror = () => {
-    if (narration !== run || run.current !== utterance) return;
+    if (!active()) return;
     stopReading();
     toast('Could not read aloud. Choose another voice or install a speech voice.');
   };
@@ -2113,18 +2219,23 @@ $('#speechToggle').onclick = () => {
   if (!speech || !window.SpeechSynthesisUtterance) return toast('Speech is unavailable on this device.');
   if (!epubState) return;
   if (!narration) {
-    narration = { parts: [], paused: false };
-    speakPassage();
-  } else if (narration.paused) {
-    narration.paused = false;
-    speakPassage();
+    const data = narrationText($(epubMode() === 'pages' ? '#pagedInner' : '#epubContent'));
+    narration = {...data, index:visibleStart(data), paused:false};
   } else {
-    // Restart the current sentence on resume, including on engines without pause.
-    narration.paused = true;
-    narration.current = null;
-    speech.cancel();
+    narration.paused = !narration.paused;
+    if (narration.paused) interruptSpeech();
   }
   showSpeechState();
+  sleepTimer();
+  speakPassage();
+};
+$('#speechBack').onclick = () => {
+  const run = narration;
+  if (!run?.words.length) return;
+  interruptSpeech();
+  const first = run.words[run.index]?.first ?? run.words.length;
+  followWord(run, run.words[Math.max(0,first-1)].first);
+  speakPassage();
 };
 $('#speechStop').onclick = stopReading;
 voiceMenu.onchange = speedMenu.onchange = () => {
@@ -2132,8 +2243,7 @@ voiceMenu.onchange = speedMenu.onchange = () => {
   state.settings.readRate = Number(speedMenu.value);
   save();
   if (narration && !narration.paused) {
-    narration.current = null;
-    speech.cancel();
+    interruptSpeech();
     speakPassage();
   }
 };

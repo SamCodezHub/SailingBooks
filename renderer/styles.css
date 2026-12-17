@@ -1294,3 +1294,9 @@ body.window-inactive #topbar, body.window-inactive #readerBar {
 #speechTools.hidden, #speechTools .hidden { display: none; }
 #speechTools select { max-width: 145px; font-size: 12px; }
 #speechToggle.speaking { background: var(--accent); color: var(--on-accent); }
+#speechToggle { min-width: 100px; }
+#speechTools button:disabled { opacity: .45; cursor: default; }
+#speechVoice { width: 145px; }
+#speechSleep { width: 100px; }
+::highlight(spoken-word) { background-color: #ffdb68; color: #191b22; }
+#readerView:has(#speechToggle.speaking) #pagedInner { transition: none; }

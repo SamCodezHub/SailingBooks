@@ -294,10 +294,12 @@
     <div id="chapterNav" class="hidden">
       <button class="icon-btn" id="btnToc" title="Chapters">Chapters</button>
       <span id="speechTools" class="hidden">
-        <button type="button" class="icon-btn" id="speechToggle" title="Read from the current chapter">Read aloud</button>
-        <button type="button" class="icon-btn hidden" id="speechStop">Stop</button>
+        <button type="button" class="icon-btn" id="speechToggle" title="Read from the visible page">Read aloud</button>
+        <button type="button" class="icon-btn" id="speechBack" title="Replay the previous sentence" aria-label="Previous sentence" disabled>↶</button>
+        <button type="button" class="icon-btn" id="speechStop" disabled>Stop</button>
         <select class="icon-btn" id="speechVoice" aria-label="Reading voice"><option value="">System voice</option></select>
         <select class="icon-btn" id="speechRate" aria-label="Reading speed"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
+        <select class="icon-btn" id="speechSleep" aria-label="Sleep timer" title="Pause narration after this time"><option value="0">Sleep off</option><option value="10">10 min</option><option value="20">20 min</option><option value="30">30 min</option><option value="60">60 min</option></select>
       </span>
       <span id="chapterGroup">
         <button class="icon-btn" id="btnChapterPrev" title="Previous chapter">‹</button>
