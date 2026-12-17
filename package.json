@@ -38,6 +38,7 @@
     "electron-builder": "^26.0.12"
   },
   "build": {
+    "afterPack": "./tools/kokoro/after-pack.cjs",
     "appId": "com.sailing.books",
     "productName": "Sailing Books",
     "directories": {
@@ -71,7 +72,6 @@
       "node_modules/win-guid/**/*"
     ],
     "win": {
-      "extraResources": [{"from":"release/kokoro","to":"kokoro","filter":["*.onnx","*.bin","*.txt","tokenizer.json","worker.cjs","node_modules/**/*"]}],
       "fileAssociations": [
         { "ext": "epub", "name": "Sailing Books EPUB", "description": "EPUB book" }
       ],
