@@ -80,8 +80,10 @@ details[open] summary:after{transform:rotate(45deg)}
 details p{padding-top:14px;color:#47595d;animation:arrive .4s ease}
 #downloads{padding:72px 0 90px;position:relative;overflow:hidden;background:#ede5d1}
 #downloads .btn{margin:28px auto 12px}
-.coming,#androidDownload{display:block;margin-top:15px}
-#androidDownload{text-decoration:underline}
+.editions{display:flex;justify-content:center;gap:0 32px;flex-wrap:wrap}
+.android{background:var(--teal)}
+.android:hover{background:var(--rust)}
+#downloads .install{font-size:16px;max-width:570px;margin:24px auto 0}
 .waves{position:absolute;bottom:0;left:0;width:200%;height:56px;animation:sea 16s linear infinite}
 @keyframes sea{to{transform:translateX(-50%)}}
 footer .wrap{padding:32px 0;gap:24px;flex-wrap:wrap}
@@ -148,8 +150,8 @@ figcaption{text-align:center;margin-top:54px;font-style:italic;font-size:16px}
 <div><div class="label">Sailing Books &nbsp; / &nbsp; Reader’s edition</div>
 <h1>A library of<br><em>your own.</em></h1>
 <p>Bring your EPUBs, PDFs and audiobooks together. Turn the pages yourself or settle in and let a voice read to you.</p>
-<div class="actions"><a class="btn" href="__EXE_URL__"><svg aria-hidden="true"><use href="#get"/></svg>Download for Windows</a><a class="textlink" href="#start">Getting started ↓</a></div>
-<div class="meta">Free desktop installer · Version __WINDOWS_VERSION__</div></div>
+<div class="actions"><a class="btn" href="__EXE_URL__"><svg aria-hidden="true"><use href="#get"/></svg>Download for Windows</a><!-- apk --><a class="btn android" href="__APK_URL__" download><svg aria-hidden="true"><use href="#get"/></svg>Android APK</a><!-- /apk --></div>
+<div class="meta">Free download · <a href="#start">Getting started ↓</a></div></div>
 <div class="art"><img src="/assets/voyage.png" width="1402" height="1122" alt="A sailing ship and curling waves rise from the pages of an open book beneath a copper sun." fetchpriority="high"><i aria-hidden="true">✧</i><i aria-hidden="true">✦</i><svg class="gulls" viewBox="0 0 100 40" aria-hidden="true"><path d="M4 24q10 -3 17 4q5 -10 18 -12"/><path d="M52 10q8 -2 14 4q4 -7 15 -9"/></svg><i aria-hidden="true">✧</i></div>
 </section>
 <div class="wrap folio" aria-hidden="true">❦</div>
@@ -214,9 +216,11 @@ figcaption{text-align:center;margin-top:54px;font-style:italic;font-size:16px}
 <details><summary>Does it come with books?</summary><p>You supply your own books. Drag EPUBs, PDFs or audio files into the desktop app to start your collection.</p></details>
 </div></section>
 <section class="center" id="downloads"><div class="wrap"><div class="label">Epilogue &nbsp; / &nbsp; Downloads</div><h2>Open your <em>first book.</em></h2>
-<a class="btn" href="__EXE_URL__"><svg aria-hidden="true"><use href="#get"/></svg>Download installer</a>
-<div class="meta">Windows · Version __WINDOWS_VERSION__ · Free</div>
-<a id="androidDownload" href="__APK_URL__" download>Download APK</a></div>
+<div class="editions"><div><a class="btn" href="__EXE_URL__"><svg aria-hidden="true"><use href="#get"/></svg>Download for Windows</a>
+<div class="meta">Windows · Version __WINDOWS_VERSION__ · Free</div></div>
+<!-- apk --><div><a class="btn android" id="androidDownload" href="__APK_URL__" download><svg aria-hidden="true"><use href="#get"/></svg>Download Android APK</a>
+<div class="meta">Android 7.0+ · Version __VERSION__ · __APK_SIZE__</div></div><!-- /apk --></div>
+<!-- apk --><p class="install">On Android, open the downloaded APK and tap Install. This edition installs separately from older builds. Sign in to access your Online Library. Offline Kokoro voices are available on Windows.</p><!-- /apk --></div>
 <svg class="waves" viewBox="0 0 1600 60" preserveAspectRatio="none" aria-hidden="true"><defs><pattern id="sea" width="160" height="60" patternUnits="userSpaceOnUse"><path d="M0 20Q40 -8 80 20T160 20V60H0" fill="#719d98"/><path d="M0 26Q40 54 80 26T160 26V60H0" fill="#376c70"/><path d="M0 42Q40 17 80 42T160 42V60H0" fill="#163c49"/></pattern></defs><rect width="1600" height="60" fill="url(#sea)"/></svg>
 </section></main>
 <footer><div class="wrap"><a class="brand" href="#top"><svg aria-hidden="true"><use href="#ship"/></svg>Sailing Books</a><a href="/signup">Create account</a><a href="#top">Back to the cover ↑</a></div></footer>

@@ -107,8 +107,8 @@ let apkSize = mb(apkSrc);
 if (!apkUrl && apkSrc) {
   fs.mkdirSync(path.join(SITE, 'downloads'), { recursive: true });
   fs.copyFileSync(apkSrc, path.join(SITE, 'downloads', path.basename(apkSrc)));
-  apkUrl = `downloads/${path.basename(apkSrc)}`;
-  console.log('  + downloads/' + path.basename(apkSrc) + '  ' + apkSize + ' MB');
+  apkUrl = `/downloads/${path.basename(apkSrc)}`;
+  console.log('  + downloads/' + path.basename(apkSrc) + '  ' + apkSize);
 }
 const exeUrl = downloads.exe || '';
 const exeSize = mb(exeSrc);
@@ -128,13 +128,13 @@ put('__WINDOWS_VERSION__', escapeAttribute(windowsVersion));
 put('__VERSION__', escapeAttribute(version));
 put('__EXE_URL__', escapeAttribute(exeUrl || '#downloads'));
 put('__APK_URL__', escapeAttribute(apkUrl || '#downloads'));
+put('__APK_SIZE__', escapeAttribute(apkSize || 'Free'));
 if (!exeUrl) {
   landing = landing.replace(/<a class="button primary" href="#downloads"><svg[^]*?Download for Windows<\/a>/,
     '<a class="button secondary" href="#downloads">View download options</a>');
   landing = landing.replace('Download installer</a>', 'Windows coming soon</a>');
 }
-if (!apkUrl) landing = landing.replace(/<a id="androidDownload"[^>]*>Download APK<\/a>/,
-  '<span class="coming">Android coming soon</span>');
+if (!apkUrl) landing = landing.replace(/<!-- apk -->[\s\S]*?<!-- \/apk -->/g, '');
 fs.writeFileSync(path.join(SITE, 'index.html'), landing);
 
 console.log('\nWebsite written to ' + SITE);

@@ -1,0 +1,36 @@
+# Run with JDK 21 and the Android SDK configured. The website edition uses
+# its own signing identity. Never replace the key when updating the APK.
+$ErrorActionPreference = 'Stop'
+$previous = @{}
+foreach ($name in 'SB_KEYSTORE_PASSWORD','SB_KEY_PASSWORD','SB_KEYSTORE','SB_KEY_ALIAS') {
+    $previous[$name] = [Environment]::GetEnvironmentVariable($name)
+}
+Push-Location (Join-Path $PSScriptRoot '..')
+try {
+    $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+    $apk = "downloads/Sailing-Books-$version.apk"
+    node web/build.js
+    if ($LASTEXITCODE) { throw 'Web build failed' }
+    node node_modules/@capacitor/cli/bin/capacitor sync android
+    if ($LASTEXITCODE) { throw 'Android sync failed' }
+    $env:SB_KEYSTORE = "$HOME\.toolchain\sailing-books-website.p12"
+    $secure = Get-Content "$HOME\.toolchain\sailing-books-website.dpapi" -Raw | ConvertTo-SecureString
+    $env:SB_KEYSTORE_PASSWORD = [Net.NetworkCredential]::new('', $secure).Password
+    $env:SB_KEY_PASSWORD = $env:SB_KEYSTORE_PASSWORD
+    $env:SB_KEY_ALIAS = 'sailingbooks'
+    & .\android\gradlew.bat -p android --no-daemon -PwebsiteApk assembleRelease
+    if ($LASTEXITCODE) { throw 'Android release build failed' }
+    $metadata = Get-Content android/app/build/outputs/apk/release/output-metadata.json -Raw | ConvertFrom-Json
+    if ($metadata.applicationId -ne 'com.sailingbooks.app.web' -or $metadata.elements[0].versionName -ne $version) {
+        throw 'Unexpected Android package ID or version'
+    }
+    Copy-Item android/app/build/outputs/apk/release/app-release.apk $apk
+    node web/build.js
+    if ($LASTEXITCODE) { throw 'Website build failed' }
+    Get-FileHash $apk
+} finally {
+    foreach ($name in $previous.Keys) {
+        [Environment]::SetEnvironmentVariable($name, $previous[$name])
+    }
+    Pop-Location
+}
