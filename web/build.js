@@ -104,11 +104,11 @@ const exeSrc = path.join(ROOT, 'release', version, `Sailing-Books-Setup-${versio
 
 let apkUrl = downloads.apk || '';
 let apkSize = mb(apkSrc);
-if (!apkUrl && apkSrc) {
+if (apkSrc) {
   fs.mkdirSync(path.join(SITE, 'downloads'), { recursive: true });
   fs.copyFileSync(apkSrc, path.join(SITE, 'downloads', path.basename(apkSrc)));
-  apkUrl = `/downloads/${path.basename(apkSrc)}`;
   console.log('  + downloads/' + path.basename(apkSrc) + '  ' + apkSize);
+  if (!apkUrl) apkUrl = `/downloads/${path.basename(apkSrc)}`;
 }
 const exeUrl = downloads.exe || '';
 const exeSize = mb(exeSrc);

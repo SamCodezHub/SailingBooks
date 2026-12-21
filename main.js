@@ -2,6 +2,7 @@ const { app, BrowserWindow, ipcMain, dialog, shell, safeStorage, Tray, Menu } = 
 const path = require('path');
 const fs = require('fs');
 require('./kokoro.cjs');
+const { readM4bChapters } = require('./server/mp4-chapters');
 
 let cloudAgentStarted = false;
 let cloudServerRuntime = null;
@@ -406,11 +407,16 @@ ipcMain.handle('get-audio-meta', async (event, storedPath) => {
     const meta = await mm.parseFile(storedPath, { duration: true, includeChapters: true });
     let size = 0;
     try { size = fs.statSync(storedPath).size; } catch {}
-    const chapters = Array.isArray(meta.format.chapters)
+    let chapters = Array.isArray(meta.format.chapters)
       ? meta.format.chapters
           .filter(c => c && isFinite(c.start))
-          .map(c => ({ title: String(c.title || '').slice(0, 120), start: +c.start, end: isFinite(c.end) ? +c.end : null }))
+          .map(c => {
+            const scale = isFinite(c.timeScale) && c.timeScale > 0 ? +c.timeScale : 1;
+            return { title: String(c.title || '').slice(0, 120), start: +c.start / scale,
+              end: isFinite(c.end) ? +c.end / scale : null };
+          })
       : [];
+    if (!chapters.length) chapters = readM4bChapters(storedPath, meta.format.duration);
     let cover = null;
     const pic = meta.common.picture && meta.common.picture[0];
     if (pic && pic.data && pic.data.length > 512 && pic.data.length < 8 * 1024 * 1024) {

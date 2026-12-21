@@ -20,6 +20,7 @@ const os = require('os');
 const crypto = require('crypto');
 const { pipeline } = require('stream/promises');
 const { Readable } = require('stream');
+const { readM4bChapters } = require('./mp4-chapters');
 
 const ROOT = path.join(__dirname, '..');
 const RENDERER = path.join(ROOT, 'renderer');
@@ -222,10 +223,15 @@ async function audioMeta(file) {
     if (hit && hit.mtime === st.mtimeMs) return hit.value;
     const mm = require('music-metadata');
     const meta = await mm.parseFile(file, { duration: true, includeChapters: true });
-    const chapters = Array.isArray(meta.format.chapters)
+      let chapters = Array.isArray(meta.format.chapters)
       ? meta.format.chapters.filter(c => c && isFinite(c.start))
-        .map(c => ({ title: String(c.title || '').slice(0, 120), start: +c.start, end: isFinite(c.end) ? +c.end : null }))
+          .map(c => {
+            const scale = isFinite(c.timeScale) && c.timeScale > 0 ? +c.timeScale : 1;
+            return { title: String(c.title || '').slice(0, 120), start: +c.start / scale,
+              end: isFinite(c.end) ? +c.end / scale : null };
+          })
       : [];
+      if (!chapters.length) chapters = readM4bChapters(file, meta.format.duration);
     const pic = meta.common.picture && meta.common.picture[0];
     let cover = null;
     if (pic && pic.data && pic.data.length > 512 && pic.data.length < 8 * 1024 * 1024) {

@@ -1500,6 +1500,7 @@ async function enrichBook(book) {
         if (meta.title && !book.userRenamed) { book.title = meta.title; changed = true; }
         if (meta.artist && !book.author) { book.author = meta.artist; changed = true; }
         if (Array.isArray(meta.chapters) && meta.chapters.length) { book.chapters = meta.chapters; changed = true; }
+        book.audioMetaParserVersion = 2;
         if (meta.cover && !book.coverPath) {
           const small = await downscaleCover(meta.cover).catch(() => '');
           if (small && await storeBookCover(book, small)) changed = true;
@@ -2481,16 +2482,21 @@ async function loadAudioChapters(book, force = false) {
   if (!book || book.type !== 'audio' || !window.api?.getAudioMeta) return null;
   const have = Array.isArray(book.chapters) ? book.chapters.filter(c => c && isFinite(c.start)).length : 0;
   const tries = book.audioMetaTries || 0;
-  if (!force && ((book.audioMetaDone && have) || tries >= 3)) return null;
+  const parserVersion = Number(book.audioMetaParserVersion) || 0;
+  if (!force && ((book.audioMetaDone && have) || (parserVersion >= 2 && tries >= 3))) return null;
   book.audioMetaTries = tries + 1;
   const meta = await window.api.getAudioMeta(book.storedPath).catch(() => null);
   if (!meta || meta.error) return null;
   const ch = Array.isArray(meta.chapters) ? meta.chapters.filter(c => c && isFinite(c.start)) : [];
+  book.audioMetaParserVersion = 2;
   if (ch.length) {
     book.chapters = ch;
     book.audioMetaDone = true;
     book.audioMetaTries = 0;
     if (isFinite(meta.duration)) book.duration = meta.duration;
+    save();
+  } else {
+    book.audioMetaDone = false;
     save();
   }
   return meta;

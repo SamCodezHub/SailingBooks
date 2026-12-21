@@ -2,7 +2,7 @@
 # its own signing identity. Never replace the key when updating the APK.
 $ErrorActionPreference = 'Stop'
 $previous = @{}
-foreach ($name in 'SB_KEYSTORE_PASSWORD','SB_KEY_PASSWORD','SB_KEYSTORE','SB_KEY_ALIAS') {
+foreach ($name in 'JAVA_HOME','ANDROID_HOME','ANDROID_SDK_ROOT','SB_KEYSTORE_PASSWORD','SB_KEY_PASSWORD','SB_KEYSTORE','SB_KEY_ALIAS') {
     $previous[$name] = [Environment]::GetEnvironmentVariable($name)
 }
 Push-Location (Join-Path $PSScriptRoot '..')
@@ -14,6 +14,9 @@ try {
     node node_modules/@capacitor/cli/bin/capacitor sync android
     if ($LASTEXITCODE) { throw 'Android sync failed' }
     $env:SB_KEYSTORE = "$HOME\.toolchain\sailing-books-website.p12"
+    $env:JAVA_HOME = "$HOME\.toolchain\jdk21\jdk-21.0.12.1+1"
+    $env:ANDROID_HOME = "$HOME\AppData\Local\Android\Sdk"
+    $env:ANDROID_SDK_ROOT = $env:ANDROID_HOME
     $secure = Get-Content "$HOME\.toolchain\sailing-books-website.dpapi" -Raw | ConvertTo-SecureString
     $env:SB_KEYSTORE_PASSWORD = [Net.NetworkCredential]::new('', $secure).Password
     $env:SB_KEY_PASSWORD = $env:SB_KEYSTORE_PASSWORD
