@@ -94,7 +94,8 @@ fs.copyFileSync(path.join(ROOT, 'assets', 'voyage.png'), path.join(SITE, 'assets
 const downloads = fs.existsSync(path.join(__dirname, 'downloads.json'))
   ? JSON.parse(read(path.join(__dirname, 'downloads.json'))) : {};
 const mb = f => (f && fs.existsSync(f) ? (fs.statSync(f).size / 1024 / 1024).toFixed(1) + ' MB' : null);
-const apkName = `Sailing-Books-${version}.apk`;
+const apkVersion = downloads.apk?.match(/Sailing-Books-([0-9.]+)[.]apk$/)?.[1] || version;
+const apkName = `Sailing-Books-${apkVersion}.apk`;
 const apkCandidates = [
   path.join(__dirname, '..', 'downloads', apkName),
   path.join(ROOT, 'release', version, apkName)
@@ -125,7 +126,7 @@ const put = (token, value) => { landing = landing.split(token).join(value); };
 // The Windows installer can go live after the source version changes.
 const windowsVersion = exeUrl.match(/Sailing-Books-Setup-(\d+\.\d+\.\d+)\.exe(?:[?#]|$)/i)?.[1] || version;
 put('__WINDOWS_VERSION__', escapeAttribute(windowsVersion));
-put('__VERSION__', escapeAttribute(version));
+put('__VERSION__', escapeAttribute(apkVersion));
 put('__EXE_URL__', escapeAttribute(exeUrl || '#downloads'));
 put('__APK_URL__', escapeAttribute(apkUrl || '#downloads'));
 put('__APK_SIZE__', escapeAttribute(apkSize || 'Free'));
