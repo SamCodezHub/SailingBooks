@@ -146,6 +146,7 @@
   <main id="libraryView">
     <div id="breadcrumbRow">
       <nav id="breadcrumb"></nav>
+      <button class="btn small ghost" id="statisticsBtn" type="button">Statistics</button>
       <div id="libHint">Click to open · Drag tiles onto folders or the chart · Right-click for options</div>
     </div>
 
@@ -386,6 +387,17 @@
 </div>
 <script src="themes.js"></script>
 <dialog id="readingDialog"></dialog>
+<dialog id="statisticsDialog" aria-labelledby="statisticsTitle">
+  <header><h2 id="statisticsTitle">Statistics</h2><form method="dialog"><button class="btn ghost small">Close</button></form></header>
+  <div class="stat-totals">
+    <div>Words read<strong id="wordsRead">—</strong></div>
+    <div>Total words<strong id="wordTotal">—</strong></div>
+    <div>Time in books<strong id="readerTime">—</strong></div>
+  </div>
+  <p>Words read is estimated from your saved place in EPUBs and PDFs. Time counts only while the book is visible and this app has focus on this device.</p>
+  <div id="statsStatus" role="status"></div>
+  <div class="stats-table"><table><thead><tr><th>Book</th><th>Words read</th><th>Total words</th><th>Time</th></tr></thead><tbody id="statsBooks"></tbody></table></div>
+</dialog>
 <script src="reading.js"></script>
 <script src="renderer.js"></script>
 <script src="cloud-client.js"></script>

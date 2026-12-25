@@ -540,6 +540,24 @@ body {
 #readingDialog textarea {width:100%;min-height:90px;font:inherit;background:var(--bg);color:inherit;border:1px solid var(--line);border-radius:10px;padding:10px}
 #readingDialog button {margin:6px 4px 6px 0}
 #readingDialog p {margin-block:12px}
+#statisticsBtn { flex-shrink:0; }
+#statisticsDialog {
+  background:var(--panel); color:var(--ink); border:1px solid var(--line);
+  width:min(780px,94vw); max-height:86vh; padding:clamp(14px,3vw,30px);
+  border-radius:20px; box-shadow:var(--shadow); font-variant-numeric:tabular-nums;
+}
+#statisticsDialog::backdrop { background:#10182066; }
+#statisticsDialog header { display:flex; align-items:center; justify-content:space-between; }
+#statisticsDialog h2 { margin:0; font-size:23px; }
+.stat-totals { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:20px 0 14px; }
+.stat-totals div { padding:clamp(8px,2vw,18px); border-radius:14px; background:var(--soft); color:var(--muted); font-size:13px; }
+.stat-totals strong { display:block; color:var(--ink); font-size:clamp(16px,3vw,26px); margin-top:6px; overflow-wrap:anywhere; }
+#statisticsDialog p,#statsStatus { font-size:13px; line-height:1.5; color:var(--muted); margin:6px 0; }
+.stats-table { overflow:auto; max-height:42vh; margin-top:16px; }
+.stats-table table { width:100%; border-collapse:collapse; font-size:13px; }
+.stats-table :is(td,th) { text-align:right; padding:12px 8px; border-bottom:1px solid var(--line); white-space:nowrap; }
+.stats-table :is(td,th):first-child { text-align:left; white-space:normal; min-width:130px; overflow-wrap:anywhere; }
+.stats-table th { position:sticky; top:0; background:var(--panel); }
 .online-book-actions {flex-wrap:wrap}
 #syncStatus {color:var(--muted)}
 /* Pointer-drag drop targets */

@@ -196,7 +196,7 @@
     // Asking for the local library only leads away when there is no library here.
     if (!hasLocalLibrary() && page === 'local') page = session ? 'online' : 'landing';
     const library = $('#libraryView'), reader = $('#readerView'), landing = $('#cloudLanding'), online = $('#onlineLibraryView');
-    if (reader && !reader.classList.contains('hidden') && page !== 'local' && window.closeReader) window.closeReader();
+    if (reader && !reader.classList.contains('hidden') && page !== 'reader' && window.closeReader) window.closeReader();
     library?.classList.toggle('hidden', page !== 'local');
     reader?.classList.toggle('hidden', page !== 'reader');
     landing?.classList.toggle('hidden', page !== 'landing');

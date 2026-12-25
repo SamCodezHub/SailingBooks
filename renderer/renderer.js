@@ -1522,7 +1522,7 @@ async function enrichBook(book) {
   return changed;
 }
 
-async function loadEpubChapters(storedPath) {
+async function loadEpubChapters(storedPath, countOnly = false) {
   const zip = await zipOf(storedPath);
   const containerXml = await zip.file('META-INF/container.xml')?.async('text');
   if (!containerXml) throw new Error('Not a valid EPUB (missing container.xml)');
@@ -1644,6 +1644,12 @@ async function loadEpubChapters(storedPath) {
     doc.querySelectorAll('script, style').forEach(n => n.remove());
     doc.querySelectorAll('[bgcolor], [background], [text]').forEach(n => { n.removeAttribute('bgcolor'); n.removeAttribute('background'); n.removeAttribute('text'); });
     const root = doc.querySelector('body') || doc;
+    if (countOnly) {
+      if (!$('#statisticsDialog').open) break;
+      chapters.push({ words:BookStats.count(root) });
+      if (chapters.length % 8 === 0) await new Promise(resolve=>setTimeout(resolve,0));
+      continue;
+    }
     const cdir = joinZipDir(opfDir, dirOf(href)) || dirOf(zpath);
     // fix images + links
     const imgs = [...root.querySelectorAll('img')];
@@ -1661,6 +1667,7 @@ async function loadEpubChapters(storedPath) {
     const title = doc.querySelector('h1, h2, title')?.textContent?.trim() || '';
     chapters.push({ title, html: root.innerHTML, href });
   }
+  if (countOnly) return chapters.map(c=>c.words);
   // Label each spine chapter: prefer the first TOC entry pointing at it.
   const spineLabel = chapters.map((c, i) => c.title || `Chapter ${i + 1}`);
   for (const t of toc) {
@@ -1744,6 +1751,7 @@ async function openPdfBook(book) {
   pdfDoc = doc;
   book.total=doc.numPages; save();
   pdfBookId = book.id;
+  BookStats.start(book);
   pdfZoom = fitPdfZoom();
   buildPdfPages();
   updatePdfLabels();
@@ -2675,6 +2683,7 @@ if (window.api?.platform === 'win32' && window.api.windowControl) {
 if (window.api?.getWindowState && window.api?.onWindowState) {
   const applyWindowState = ({ focused, maximized }) => {
     document.body.classList.toggle('window-inactive', !focused);
+    BookStats.tick(!focused);
     document.body.classList.toggle('window-maximized', !!maximized);
     const button = $('#windowMaximize');
     if (button) {
@@ -3021,6 +3030,7 @@ async function openBook(book) {
       closeToc();
       buildTocDrawer();
       renderEpubChapter();
+      BookStats.start(book);
     } catch (e) {
       if (currentBookId !== book.id) return;
       console.error(e);
@@ -3050,6 +3060,8 @@ async function openBook(book) {
     $('#audioCover').innerHTML = acov ? `<img src="${acov}" alt="" onerror="this.remove()" onload="markCover(this)"/>` : '';
     audio.playbackRate = parseFloat($('#audioSpeed').value || '1');
     audio.onloadedmetadata = () => {
+      if (currentBookId !== book.id) return;
+      BookStats.start(book);
       if (book.progressSeconds && book.progressSeconds < (audio.duration || 1e9)) {
         audio.currentTime = book.progressSeconds;
       }
@@ -3085,6 +3097,7 @@ async function openBook(book) {
 }
 
 function releaseReader() {
+  BookStats.stop();
   stopReading();
   closeToc();
   // persist epub position (chapter + within-chapter progress)
@@ -3716,6 +3729,7 @@ $('#btnFwd30').onclick = () => { readerStep(1); };
 $('#audioSpeed').onchange = (e) => { $('#audioEl').playbackRate = parseFloat(e.target.value); };
 
 document.addEventListener('keydown', (e) => {
+  if ($('#statisticsDialog').open) return;
   if($('#readingDialog').open)return;
   if (e.key === 'F11') {
     if (!$('#readerView').classList.contains('hidden')) { e.preventDefault(); toggleFullscreen(); }

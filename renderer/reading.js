@@ -6,6 +6,7 @@ const Reading = (() => {
   const get = b => JSON.parse(localStorage.getItem(key(b)) || '{}');
   const number = x => Number.isFinite(+x) ? Math.max(0,+x) : 0;
   const position = b => ({
+    chapterName:typeof b.chapterName==='string'?b.chapterName.slice(0,90):'',
     lastOpened:number(b.lastOpened), progress:Math.min(1,number(b.progress)),
     epubChapter:Math.floor(number(b.epubChapter)), pdfPage:Math.floor(number(b.pdfPage)) || 1,
     progressSeconds:number(b.progressSeconds), total:number(b.total || chapterCount(b)),
@@ -28,14 +29,18 @@ const Reading = (() => {
   }
   function remember(b) {
     if(!b || !b.lastOpened || WEB && !BROWSER_LOCAL) return;
+    if(b.type==='epub' && epubState?.book===b) b.chapterName=epubState.chapters[b.epubChapter]?.label;
+    if(b.type==='audio' && chapterCount(b)) b.chapterName=b.chapters[position(b).completed]?.title;
     write(b,'position',position(b));
   }
   function label(b) {
     const p=position(b);
     if(b.type==='pdf') return 'Page '+p.pdfPage+(p.total?' / '+p.total:'');
     if(!p.total) return b.type==='audio'?fmtTime(p.progressSeconds):'Chapter '+(p.epubChapter+1);
-    const done=b.finished?p.total:Math.min(p.total,b.type==='epub'?p.epubChapter:p.completed);
-    return done+' / '+p.total+(b.type==='audio'?' chapters listened':' chapters read');
+    const index=b.type==='epub'?p.epubChapter:p.completed;
+    const chapter=Math.min(p.total,index+1);
+    const title=b.type==='audio'?b.chapters?.[index]?.title || p.chapterName:p.chapterName;
+    return title && title!=='Chapter '+chapter ? title+' · '+chapter+' / '+p.total : 'Chapter '+chapter+' / '+p.total;
   }
   function finish(b) {
     write(b,'finished',{value:!b.finished});
@@ -286,4 +291,125 @@ const Reading = (() => {
   return {attach,remember,restore,connect,shelves,finish,label,get,write,refresh,sync,
     onlineBook:id=>online.find(x=>x.cloudBookId===id),
     owner:()=>account};
+})();
+
+const BookStats = (() => {
+  const dialog = document.getElementById('statisticsDialog');
+  const timeKey = book => 'sb-time/' + book.id;
+  const wordsKey = book => 'sb-words-v1/' + book.id + '/' + book.addedAt;
+  const elapsed = book => Number(localStorage.getItem(timeKey(book))) || 0;
+  let active = null, since = null, scan = 0;
+
+  function tick(pause = false) {
+    const now = performance.now();
+    if (active && since !== null) {
+      const delta = now - since;
+      // Discard long gaps when the device slept without a visibility event.
+      if (delta > 0 && delta < 15000) {
+        try { localStorage.setItem(timeKey(active), String(elapsed(active) + delta)); }
+        catch { /* A full device must not block the reader. */ }
+      }
+    }
+    since = !pause && active && active.id === currentBookId && !document.hidden &&
+      document.hasFocus() && !$('#readerView').classList.contains('hidden') &&
+      !document.body.classList.contains('window-inactive') ? now : null;
+  }
+  function stop() { tick(true); active = null; }
+  function start(book) { stop(); active = book; tick(); }
+  for (const name of ['blur','pagehide']) window.addEventListener(name, () => tick(true));
+  for (const name of ['focus','pageshow']) window.addEventListener(name, () => tick());
+  document.addEventListener('visibilitychange', () => tick(document.hidden));
+  setInterval(() => tick(), 3000);
+
+  const segmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter(undefined,{granularity:'word'}) : null;
+  function words(text) {
+    if (!segmenter) return (text.match(/[\p{L}\p{N}]+/gu) || []).length;
+    let total = 0;
+    for (const part of segmenter.segment(text)) if (part.isWordLike) total++;
+    return total;
+  }
+  function count(root) {
+    root.querySelectorAll('script,style,nav,svg,template,[hidden],[aria-hidden="true"]').forEach(n => n.remove());
+    for (const n of root.querySelectorAll('p,div,br,li,h1,h2,h3,h4,h5,h6,section,td,blockquote')) n.after(' ');
+    return words(root.textContent);
+  }
+  async function pdfCounts(book, token) {
+    await pdfReady();
+    const pdf = await window.pdfjsLib.getDocument({url:pdfFileUrl(book.storedPath)}).promise;
+    const counts = [];
+    try {
+      for (let i=1; i<=pdf.numPages && token===scan; i++) {
+        const page = await pdf.getPage(i);
+        const text = await page.getTextContent();
+        counts.push(words(text.items.map(item => item.str).join(' ')));
+        page.cleanup();
+      }
+      return counts;
+    } finally { await pdf.destroy(); }
+  }
+  function duration(ms) {
+    const seconds = Math.floor(ms/1000), minutes = Math.floor(seconds/60);
+    return minutes >= 60 ? Math.floor(minutes/60)+'h '+minutes%60+'m' :
+      minutes+'m '+seconds%60+'s';
+  }
+  function estimate(b, counts) {
+    if (!b.lastOpened && !b.epubChapter && !b.progress && !b.progressSeconds && !(b.pdfPage>1)) return 0;
+    const pdf = b.type === 'pdf';
+    const index = Math.min(counts.length, Math.max(0, pdf ? (b.pdfPage||1)-1 : b.epubChapter||0));
+    const before = counts.slice(0,index).reduce((sum,n)=>sum+n,0);
+    const fraction = pdf ? 0 : Math.min(1, Math.max(0,b.progress||0));
+    return before + Math.floor((counts[index]||0)*fraction);
+  }
+  async function show() {
+    const token = ++scan;
+    const books = [...state.books].sort((a,b)=>(b.lastOpened||0)-(a.lastOpened||0));
+    const body = $('#statsBooks');
+    body.replaceChildren();
+    let total = 0, read = 0, unavailable = 0;
+    const number = n => n.toLocaleString();
+    const update = () => {
+      $('#wordsRead').textContent = number(read);
+      $('#wordTotal').textContent = number(total);
+    };
+    update();
+    $('#readerTime').textContent = duration(books.reduce((sum,b)=>sum+elapsed(b),0));
+    const rows = books.map(b => {
+      const row = body.insertRow();
+      row.insertCell().textContent = b.title;
+      const a = row.insertCell(), t = row.insertCell();
+      a.textContent = t.textContent = b.type==='audio' ? '—' : '…';
+      row.insertCell().textContent = duration(elapsed(b));
+      return {b,a,t};
+    });
+    dialog.showModal();
+    const textBooks = rows.filter(row=>row.b.type!=='audio');
+    for (const [i,{b,a,t}] of textBooks.entries()) {
+      if (scan!==token) return;
+      $('#statsStatus').textContent = 'Counting words · '+(i+1)+' / '+textBooks.length;
+      try {
+        let counts = JSON.parse(localStorage.getItem(wordsKey(b)) || 'null');
+        if (!counts) {
+          if (!b.storedPath) throw Error('Missing book');
+          counts = b.type==='pdf' ? await pdfCounts(b, token) : await loadEpubChapters(b.storedPath,true);
+          if (token!==scan || !dialog.open) return;
+          try { localStorage.setItem(wordsKey(b),JSON.stringify(counts)); } catch {}
+        }
+        const size = counts.reduce((sum,n)=>sum+n,0);
+        if (!size) throw Error('No text');
+        const progress = estimate(b,counts);
+        total += size; read += progress;
+        a.textContent = number(progress); t.textContent = number(size);
+        update();
+      } catch {
+        unavailable++;
+        a.textContent = t.textContent = '—';
+      }
+    }
+    if (token===scan) $('#statsStatus').textContent = !books.length ? 'Your library is empty.' :
+      'PDFs count pages before your current page. Audiobooks contribute time only.' +
+      (unavailable ? ' Text unavailable for '+unavailable+' book(s).' : '');
+  }
+  dialog.onclose = () => { scan++; };
+  document.getElementById('statisticsBtn').onclick = show;
+  return {start, stop, tick, count};
 })();
