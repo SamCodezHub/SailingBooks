@@ -1,0 +1,289 @@
+const Reading = (() => {
+  const prefix = 'sb-reading-1/';
+  let account = '', online = [], transport, openOnline, timer, busy = false, pending = false;
+  const linked = b => b.cloudBookId && b.readingOwner && b.readingOwner === account;
+  const key = b => prefix + (b.cloudBookId && b.readingOwner && (!account || account===b.readingOwner) ? b.readingOwner + '/' + b.cloudBookId : 'local/' + b.id);
+  const get = b => JSON.parse(localStorage.getItem(key(b)) || '{}');
+  const number = x => Number.isFinite(+x) ? Math.max(0,+x) : 0;
+  const position = b => ({
+    lastOpened:number(b.lastOpened), progress:Math.min(1,number(b.progress)),
+    epubChapter:Math.floor(number(b.epubChapter)), pdfPage:Math.floor(number(b.pdfPage)) || 1,
+    progressSeconds:number(b.progressSeconds), total:number(b.total || chapterCount(b)),
+    completed:b.type === 'audio' && chapterCount(b)
+      ? Math.max(0,b.chapters.filter(c=>c.start <= b.progressSeconds).length-1) : number(b.completed)
+  });
+  function restore(b) {
+    const entries=get(b);
+    if(entries.position) Object.assign(b,position(entries.position.payload));
+    b.finished=entries.finished?.payload.value === true;
+    return b;
+  }
+  function write(b,entry,payload) {
+    const data=get(b), old=data[entry];
+    if(JSON.stringify(old?.payload)===JSON.stringify(payload)) return;
+    data[entry]={entry,payload,changed:Math.max(Date.now(),(old?.changed||0)+1)};
+    try { localStorage.setItem(key(b),JSON.stringify(data)); }
+    catch { toast('Device storage is full. Free space to save your place.'); return; }
+    if(linked(b)){ $('#syncStatus').textContent='Saved on device · Sync pending';schedule(); }
+  }
+  function remember(b) {
+    if(!b || !b.lastOpened || WEB && !BROWSER_LOCAL) return;
+    write(b,'position',position(b));
+  }
+  function label(b) {
+    const p=position(b);
+    if(b.type==='pdf') return 'Page '+p.pdfPage+(p.total?' / '+p.total:'');
+    if(!p.total) return b.type==='audio'?fmtTime(p.progressSeconds):'Chapter '+(p.epubChapter+1);
+    const done=b.finished?p.total:Math.min(p.total,b.type==='epub'?p.epubChapter:p.completed);
+    return done+' / '+p.total+(b.type==='audio'?' chapters listened':' chapters read');
+  }
+  function finish(b) {
+    write(b,'finished',{value:!b.finished});
+    restore(b);
+    refresh();
+    save();
+  }
+  function schedule() {
+    if(!timer) timer=setTimeout(()=>{timer=null;sync()},3000);
+  }
+  async function sync() {
+    if(!transport || !account || !navigator.onLine) return;
+    if(busy){pending=true;return}
+    busy=true;
+    const owner=account, request=transport, list=online.slice();
+    try {
+      const rows=await request();
+      if(owner!==account)return;
+      const remote=new Map(rows.map(r=>[r.book_id+'/'+r.entry,r]));
+      const push=[];
+      let updated=false;
+      for(const b of list){
+        const data=get(b);
+        for(const r of rows){
+          if(r.book_id!==b.cloudBookId || r.changed<=(data[r.entry]?.changed||0)) continue;
+          data[r.entry]=r;
+          updated=true;
+        }
+        if(updated) localStorage.setItem(key(b),JSON.stringify(data));
+        for(const {entry,payload,changed} of Object.values(data)){
+          if(changed>(remote.get(b.cloudBookId+'/'+entry)?.changed||0))
+            push.push({user_id:owner,book_id:b.cloudBookId,entry,payload,changed});
+        }
+      }
+      if(updated) refresh();
+      for(let i=0;i<push.length && owner===account;i+=50) await request(push.slice(i,i+50));
+      $('#syncStatus').textContent='Synced';
+    } catch { $('#syncStatus').textContent='Saved on device · Sync pending'; }
+    finally {busy=false;if(pending){pending=false;schedule()}}
+  }
+  function connect(owner,books,request,open) {
+    account=owner||''; transport=request; openOnline=open;
+    online=books.map(x=>({cloudBookId:x.id, readingOwner:owner, title:x.title||x.file_name,type:typeOf(x.file_name),source:x}));
+    for(const b of state.books){
+      if(!b.cloudBookId || !online.some(x=>x.cloudBookId===b.cloudBookId))continue;
+      const previous=get(b);
+      b.readingOwner=owner;
+      const data=get(b);
+      for(const [id,r] of Object.entries(previous)){
+        if(!data[id] || r.changed>data[id].changed)data[id]=r;
+      }
+      if(!data.position && b.lastOpened)data.position={entry:'position',changed:b.lastOpened,payload:position(b)};
+      localStorage.setItem(key(b),JSON.stringify(data));
+    }
+    refresh(); if(owner && books.length){save(); sync();}
+  }
+  function refresh(){
+    for(const b of state.books) if(b.id!==currentBookId)restore(b);
+    online.forEach(restore);
+    if(!currentBookId)render();
+    shelves($('#onlineShelves'),online,true);
+    for(const el of document.querySelectorAll('[data-reading-id]')){
+      const b=online.find(x=>x.cloudBookId===el.dataset.readingId);
+      if(b) el.textContent=b.finished?'Undo finished':'Mark finished';
+    }
+  }
+  function button(host,name,fn){
+    const el=document.createElement('button');el.type='button';el.className='btn ghost small';
+    el.textContent=name;el.onclick=fn;host.append(el);return el;
+  }
+  function shelves(host,books,cloud=false){
+    host.replaceChildren();
+    if(!cloud && (state.currentFolderId || state.search))return;
+    const sorted=books.slice().sort((a,b)=>(b.lastOpened||0)-(a.lastOpened||0));
+    for(const finished of [false,true]){
+      const list=finished?sorted.filter(b=>b.finished):sorted.filter(b=>b.lastOpened&&!b.finished).slice(0,5);
+      if(!list.length)continue;
+      const section=document.createElement(finished?'details':'section');
+      section.innerHTML=finished?'<summary>Finished ('+list.length+')</summary>':'<h2 class="section-title">Continue Reading / Listening</h2>';
+      const row=document.createElement('div');row.className='resume-row';
+      for(const b of list){
+        const card=document.createElement('div');card.className='resume-item';
+        const open=button(card,'',()=>cloud?openOnline(b.source):openBook(b));
+        const src=coverSrc(cloud?state.books.find(x=>x.cloudBookId===b.cloudBookId):b);
+        if(src){const img=new Image();img.src=src;img.alt='';open.append(img)}
+        const info=document.createElement('span');
+        info.innerHTML='<b>'+escapeHtml(b.title)+'</b><small>'+escapeHtml(label(b))+'</small>';
+        open.append(info);
+        button(card,finished?'Undo':'Mark finished',()=>finish(b));
+        row.append(card);
+      }
+      section.append(row);host.append(section);
+    }
+  }
+  function notes(){
+    const b=currentBook();if(!b)return;
+    if(b.type==='epub'&&!epubState || b.type==='pdf'&&!pdfDoc)return toast('Book is loading');
+    if(b.type==='audio')$('#audioEl').pause();
+    if(b.type==='epub'){stopReading();captureEpubProgress()}
+    const d=$('#readingDialog');
+    d.innerHTML='<h2>Bookmarks & notes</h2><textarea maxlength="3000" placeholder="Optional note" aria-label="Note"></textarea>';
+    const box=d.querySelector('textarea'),point=position(b);
+    button(d,'Save bookmark',()=>{write(b,'mark-'+uid(),{...point,text:box.value});notes()});
+    button(d,b.finished?'Undo finished':'Mark finished',()=>{finish(b);notes()});
+    button(d,'Close',()=>d.close());
+    for(const r of Object.values(get(b)).sort((a,b)=>b.changed-a.changed)){
+      const p=r.payload;
+      if(!r.entry.startsWith('mark-')||p.deleted)continue;
+      const line=document.createElement('p'),loc=position(p);
+      const title=b.type==='audio'?fmtTime(loc.progressSeconds):b.type==='pdf'?'Page '+loc.pdfPage:'Chapter '+(loc.epubChapter+1);
+      button(line,title,()=>{
+        d.close();
+        if(b.type==='audio')seekAudio(loc.progressSeconds);
+        else if(b.type==='pdf')gotoPdfPage(loc.pdfPage);
+        else {
+          epubState.idx=b.epubChapter=Math.min(loc.epubChapter,epubState.chapters.length-1);
+          b.progress=loc.progress;renderEpubChapter();buildTocDrawer();save();
+        }
+      });
+      line.append(document.createTextNode(' '+String(p.text||'')+' '));
+      button(line,'Edit',()=>{box.value=p.text||'';box.focus();const btn=d.querySelector('button');btn.textContent='Update note';btn.onclick=()=>{write(b,r.entry,{...loc,text:box.value});notes()}});
+      button(line,'Delete',()=>{write(b,r.entry,{deleted:true});notes()});
+      d.append(line);
+    }
+    if(!d.open)d.showModal();
+  }
+  document.getElementById('notesBtn').onclick=notes;
+  window.addEventListener('online',sync);
+  window.addEventListener('focus',sync);
+  setInterval(sync,60000);
+  async function exportLibrary(files){
+    const zip=new JSZip(), books=[];
+    for(const b of state.books){
+      const {id,title,author,fileName,folderId,cloudBookId,readingOwner,addedAt}=b;
+      const item={id,title,author,fileName,folderId,cloudBookId,readingOwner,addedAt,
+        entries:get(b),position:position(b)};
+      const n=books.length;
+      if(b.coverPath){
+        const bytes=await window.api.readFileBytes(b.coverPath);
+        if(bytes.length)zip.file('covers/'+n,bytes);
+      } else if(/^data:image\/[\w+-]+;base64,/.test(b.cover||''))zip.file('covers/'+n,b.cover.split(',')[1],{base64:true});
+      if(files && b.storedPath)zip.file('files/'+n,await window.api.readFileBytes(b.storedPath));
+      books.push(item);
+    }
+    zip.file('library.json',JSON.stringify({version:1,books,folders:state.folders}));
+    const blob=await zip.generateAsync({type:'blob',streamFiles:true});
+    const native=window.Capacitor?.Plugins?.Listening;
+    if(native){
+      await native.createBackup();
+      try {
+        for(let i=0;i<blob.size;i+=262144){
+          const bytes=new Uint8Array(await blob.slice(i,i+262144).arrayBuffer());
+          let binary='';
+          for(let j=0;j<bytes.length;j+=8192)binary+=String.fromCharCode(...bytes.subarray(j,j+8192));
+          await native.writeBackup({data:btoa(binary)});
+        }
+      } finally {await native.writeBackup({done:true})}
+      toast('Backup saved');return;
+    }
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);a.download='Sailing-Books-'+new Date().toISOString().slice(0,10)+'.zip';
+    document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+  }
+  async function importLibrary(file){
+    const zip=await JSZip.loadAsync(file);
+    const data=JSON.parse(await zip.file('library.json').async('string'));
+    if(data.version!==1 || !Array.isArray(data.books)||!Array.isArray(data.folders))throw Error('Invalid backup');
+    const ids=new Map(),folders=new Map(), staged=[];
+    const colour=s=>/^#[0-9a-f]{6}$/i.test(s)?s:PALETTE[0];
+    for(const f of data.folders)folders.set(f.id,state.folders.find(x=>x.id===f.id)?.id||uid());
+    for(const [i,x] of data.books.entries()){
+      const type=typeOf(x.fileName);
+      if(!type || /[\\/:\x00]/.test(x.fileName))throw Error('Invalid book name');
+      const old=state.books.find(b=>b.id===x.id && b.fileName===x.fileName || x.cloudBookId && b.cloudBookId===x.cloudBookId)
+        ||state.books.find(b=>b.fileName===x.fileName && !b.cloudBookId && !x.cloudBookId);
+      const b={...old,id:old?.id||uid(),title:String(x.title),author:String(x.author||''),type,
+        fileName:x.fileName,folderId:folders.get(x.folderId)||null,addedAt:number(x.addedAt)};
+      if(!old && /^[a-f0-9-]{36}$/i.test(x.cloudBookId) && x.readingOwner===account && account){
+        b.cloudBookId=x.cloudBookId;b.readingOwner=account;
+      }
+      const source=zip.file('files/'+i);
+      if(source && (!b.storedPath || !await window.api.fileExists(b.storedPath))){
+        const saved=await window.api.saveCloudBook(x.fileName,await source.async('uint8array'),null);
+        if(!saved.storedPath)throw Error(saved.error||'Cannot save book');
+        b.storedPath=saved.storedPath;b.fileName=saved.fileName;
+      }
+      const image=zip.file('covers/'+i);
+      if(image){
+        const base=await image.async('base64');
+        const mime=base.startsWith('iVBOR')?'png':base.startsWith('UklG')?'webp':base.startsWith('R0lG')?'gif':'jpeg';
+        b.coverPath=await window.api.saveCover(b.id,'data:image/'+mime+';base64,'+base);
+      }
+      ids.set(x.id,b.id); staged.push({b,x,old});
+    }
+    const restored=data.folders.map(f=>{
+      const nodes=new Map((f.nodes||[]).map(n=>[n.id,uid()]));
+      return {id:folders.get(f.id),name:String(f.name),color:colour(f.color),createdAt:number(f.createdAt),
+        nodes:(f.nodes||[]).map(n=>({id:nodes.get(n.id),label:String(n.label),fx:clamp01(n.fx),fy:clamp01(n.fy),bookId:ids.get(n.bookId)||null})),
+        edges:(f.edges||[]).map(e=>({from:nodes.get(e.from),to:nodes.get(e.to)})).filter(e=>e.from&&e.to),
+        sections:(f.sections||[]).map(s=>({id:uid(),name:String(s.name),color:colour(s.color),nodeIds:s.nodeIds.map(id=>nodes.get(id)).filter(Boolean)}))};
+    });
+    for(const f of restored){
+      const existing=folderById(f.id);
+      if(existing)Object.assign(existing,f);else state.folders.push(f);
+    }
+    for(const {b,x,old} of staged){
+      Object.assign(b,position(x.position));
+      const entries=get(b);
+      for(const [id,r] of Object.entries(x.entries||{})){
+        if(!/^(position|finished|mark-[a-zA-Z0-9-]{1,64})$/.test(id) || !r.payload || entries[id]?.changed>=r.changed)continue;
+        entries[id]={entry:id,changed:Math.min(Date.now(),number(r.changed)),payload:id==='finished'?{value:r.payload.value===true}:
+          {...position(r.payload),text:String(r.payload.text||'').slice(0,3000),deleted:!!r.payload.deleted}};
+      }
+      localStorage.setItem(key(b),JSON.stringify(entries));restore(b);
+      if(old)Object.assign(old,b);else state.books.push(b);
+    }
+    save();render();schedule();
+    toast('Restored '+staged.length+' books · '+staged.filter(x=>!x.b.storedPath).length+' need files',6000);
+  }
+  function showBackupDialog(){
+    const d=$('#readingDialog');
+    d.innerHTML='<h2>Library backup</h2><p>Includes local folders, reading charts, covers, saved places and notes. Keep the ZIP private.</p><label><input type="checkbox"> Include book files (uses more memory)</label><p>Restore merges books and keeps newer progress. Matching folder layouts are replaced.</p>';
+    async function run(job){
+      try{d.querySelectorAll('button').forEach(x=>x.disabled=true);await job();d.close()}
+      catch(e){toast(e.message);d.close()}
+    }
+    button(d,'Export ZIP',()=>run(()=>exportLibrary(d.querySelector('input').checked)));
+    button(d,'Restore ZIP',()=>{
+      const picker=document.createElement('input');picker.type='file';picker.accept='.zip';
+      picker.onchange=()=>{if(picker.files[0])run(()=>importLibrary(picker.files[0]))};picker.click();
+    });
+    button(d,'Cancel',()=>d.close());d.showModal();
+  };
+  function attach(b){
+    const remote=online.find(x=>x.cloudBookId===b.cloudBookId);
+    if(remote)return openOnline(remote.source);
+    const input=document.createElement('input');
+    input.type='file'; input.accept='.'+extOf(b.fileName);
+    input.onchange=async()=>{
+      const file=input.files[0];if(!file)return;
+      if(file.name!==b.fileName)return toast('Choose '+b.fileName);
+      const saved=await window.api.saveCloudBook(file.name,new Uint8Array(await file.arrayBuffer()),null);
+      if(!saved.storedPath)return toast('Could not import file');
+      b.storedPath=saved.storedPath;save();openBook(b);
+    };
+    toast('Choose '+b.fileName+' to reconnect this book');input.click();
+  }
+  return {attach,remember,restore,connect,shelves,finish,label,get,write,refresh,sync,
+    onlineBook:id=>online.find(x=>x.cloudBookId===id),
+    owner:()=>account};
+})();

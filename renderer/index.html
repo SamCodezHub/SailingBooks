@@ -156,6 +156,7 @@
       </div>
     </div>
 
+    <div id="readingShelves"></div>
     <section id="shelfSection">
       <div class="shelf-heading"><h2 class="section-title" id="shelfTitle">Folders &amp; Books</h2><button class="btn small primary hidden" id="btnLibraryAdd" type="button">+ Add books</button></div>
       <div id="emptyState">
@@ -237,7 +238,7 @@
       <label class="btn primary upload-button" for="cloudFileInput">Choose books<input id="cloudFileInput" type="file" multiple accept=".epub,.pdf,.mp3,.m4a,.m4b,.wav,.ogg,.opus,.flac,.aac"/></label>
     </section>
     <div id="cloudUploadStatus" class="cloud-message" role="status"></div>
-    <section class="online-books-section"><div class="section-line"><h2>Your books</h2><button id="cloudRefresh" class="btn small ghost" type="button">Refresh</button></div><div id="onlineBooks" class="online-books"><div class="online-empty">Sign in to see your online books.</div></div></section>
+    <small id="syncStatus"></small><div id="onlineShelves"></div><section class="online-books-section"><div class="section-line"><h2>Your books</h2><button id="cloudRefresh" class="btn small ghost" type="button">Refresh</button></div><div id="onlineBooks" class="online-books"><div class="online-empty">Sign in to see your online books.</div></div></section>
     <section id="libraryGroups" class="servers-section hidden">
       <div class="section-line"><h2>Groups</h2></div>
       <form id="groupInviteForm" class="server-register hidden">
@@ -269,7 +270,7 @@
         <div id="readerMeta"></div>
       </div>
       <div id="readerActions">
-        <div id="readerControls">
+        <div id="readerControls"><button class="btn ghost small" id="notesBtn">Bookmarks & notes</button>
           <div class="font-group" id="epubFontControls">
             <button class="icon-btn" id="btnFontDec" title="Smaller text (or Ctrl + scroll)">A−</button>
             <span id="fontSizeLabel">18px</span>
@@ -342,6 +343,7 @@
     <div id="audioWrap" class="hidden">
       <div class="audio-card">
         <div class="audio-cover" id="audioCover"></div>
+        <div class="audio-details">
         <div class="audio-title" id="audioTitle">Audiobook</div>
         <div class="audio-file" id="audioFile"></div>
         <audio id="audioEl" controls preload="metadata"></audio>
@@ -359,7 +361,8 @@
             </select>
           </label>
         </div>
-        <div class="audio-note">Progress is saved automatically. Tip: Ctrl + scroll changes text size in EPUBs.</div>
+        <div class="audio-note">Listening progress is saved automatically.</div>
+        </div>
       </div>
     </div>
   </main>
@@ -382,6 +385,8 @@
   <div id="toast" class="hidden"></div>
 </div>
 <script src="themes.js"></script>
+<dialog id="readingDialog"></dialog>
+<script src="reading.js"></script>
 <script src="renderer.js"></script>
 <script src="cloud-client.js"></script>
 </body>

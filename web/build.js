@@ -32,6 +32,9 @@ html = html.replace(/<script src="renderer\.js"><\/script>/,
   fs.writeFileSync(path.join(OUT, 'index.html'), html);
 
 fs.writeFileSync(path.join(OUT, 'styles.css'), read(path.join(ROOT, 'renderer', 'styles.css')));
+fs.copyFileSync(path.join(ROOT,'server','mp4-chapters.js'),path.join(OUT,'mp4-chapters.js'));
+fs.copyFileSync(path.join(__dirname,'chapter-worker.js'),path.join(OUT,'chapter-worker.js'));
+fs.copyFileSync(path.join(ROOT,'renderer','reading.js'),path.join(OUT,'reading.js'));
 fs.writeFileSync(path.join(OUT, 'renderer.js'), read(path.join(ROOT, 'renderer', 'renderer.js')));
 fs.writeFileSync(path.join(OUT, 'themes.js'), read(path.join(ROOT, 'renderer', 'themes.js')));
 fs.writeFileSync(path.join(OUT, 'api-shim.js'), read(path.join(__dirname, 'api-shim.js')));

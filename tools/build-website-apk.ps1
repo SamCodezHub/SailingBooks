@@ -1,5 +1,6 @@
 # Run with JDK 21 and the Android SDK configured. The website edition uses
 # its own signing identity. Never replace the key when updating the APK.
+param([switch]$LocalOnly)
 $ErrorActionPreference = 'Stop'
 $previous = @{}
 foreach ($name in 'JAVA_HOME','ANDROID_HOME','ANDROID_SDK_ROOT','SB_KEYSTORE_PASSWORD','SB_KEY_PASSWORD','SB_KEYSTORE','SB_KEY_ALIAS') {
@@ -11,6 +12,11 @@ try {
     $apk = "downloads/Sailing-Books-$version.apk"
     node web/build.js
     if ($LASTEXITCODE) { throw 'Web build failed' }
+    if ($LocalOnly) {
+        $version = [regex]::Match((Get-Content android/app/build.gradle -Raw),'versionName "([^"]+)"').Groups[1].Value
+        New-Item -ItemType Directory -Force -Path release/continue | Out-Null
+        $apk = "release/continue/Sailing-Books-$version.apk"
+    }
     node node_modules/@capacitor/cli/bin/capacitor sync android
     if ($LASTEXITCODE) { throw 'Android sync failed' }
     $env:SB_KEYSTORE = "$HOME\.toolchain\sailing-books-website.p12"

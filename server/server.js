@@ -328,6 +328,7 @@ async function serveClient(res, urlPath) {
   // The client pulls its libraries from the same place as the desktop app.
   const map = {
     '/styles.css': path.join(RENDERER, 'styles.css'),
+    '/reading.js': path.join(RENDERER, 'reading.js'),
     '/renderer.js': path.join(RENDERER, 'renderer.js'),
     '/themes.js': path.join(RENDERER, 'themes.js'),
     '/api-shim.js': SHIM,

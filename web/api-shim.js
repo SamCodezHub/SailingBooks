@@ -222,7 +222,7 @@
     // instead of 40 MB of string plus the copies that decoding it needs.
     async readFileBytes(storedPath) {
       const id = String(storedPath || '');
-      if (browserLibrary() && id.startsWith('web:')) return localBytes(id);
+      if (browserLibrary() && localRecordKey(id)) return localBytes(id);
       if (!id.startsWith('id:')) return new Uint8Array(0);
       const r = await fetch(this.fileUrl(id), { headers: this.headers() });
       if (!r.ok) throw new Error('Could not read the file (' + r.status + ')');
@@ -259,7 +259,7 @@
         return data;
       }
       const library = await localGet('library') || { books: [], folders: [] };
-      if (cloudBookId && (library.books || []).some(book => book.cloudBookId === cloudBookId)) return { alreadyAdded: true, cloudBookId };
+      if (cloudBookId && (library.books || []).some(book => book.storedPath && book.cloudBookId === cloudBookId)) return { alreadyAdded: true, cloudBookId };
       const saved = await addLocalFile({ name: fileName, blob: new Blob([bytes], { type: localMime(fileName) }) }, fileName);
       if (saved?.storedPath && cloudBookId) saved.cloudBookId = cloudBookId;
       return saved;
@@ -288,7 +288,17 @@
       } catch { return null; }
     },
     async getAudioMeta(storedPath) {
-      if (browserLibrary()) return { duration: null, chapters: [] };
+      if (browserLibrary()) {
+        const record=await localGet(localRecordKey(storedPath));
+        if(!record?.blob || !/\.(m4b|m4a)$/i.test(record.fileName))return {chapters:[]};
+        return new Promise(resolve=>{
+          const worker=new Worker('chapter-worker.js');
+          const done=chapters=>{clearTimeout(timer);worker.terminate();resolve({chapters})};
+          const timer=setTimeout(()=>done([]),30000);
+          worker.onmessage=e=>done(e.data);worker.onerror=()=>done([]);
+          worker.postMessage(record.blob);
+        });
+      }
       return this.api('/book/' + encodeURIComponent(String(storedPath).replace(/^id:/, '')) + '/meta');
     },
     async saveLibraryIndex(index) {

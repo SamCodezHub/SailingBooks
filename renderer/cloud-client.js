@@ -137,6 +137,7 @@
     try { localStorage.setItem(ACCOUNT_KEY, JSON.stringify(state)); } catch {}
   }
   async function sessionSave(value) {
+    if(!value)Reading.connect('',[]);
     session = value || null;
     if (session) {
       const key = accountKey(session);
@@ -176,6 +177,7 @@
       const oldIndex = savedAccounts.findIndex(item => accountKey(item) === activeAccountKey);
       if (oldIndex >= 0) savedAccounts[oldIndex] = session;
     }
+    Reading.connect('',[]);
     session = selected;
     activeAccountKey = key;
     account = null; books = []; servers = []; isBorrower = false;
@@ -597,6 +599,16 @@
         <div class="online-book-actions"><button type="button" data-action="download">Download</button>${readOnly ? '' : '<button type="button" data-action="delete">Remove</button>'}</div>`;
       card.querySelector('[data-action="download"]').onclick = () => downloadBook(book);
       if (!readOnly) card.querySelector('[data-action="delete"]').onclick = () => removeBook(book);
+      if(!readOnly && hasLocalLibrary()){
+        const actions=card.querySelector('.online-book-actions');
+        const open=document.createElement('button'),finish=document.createElement('button');
+        open.textContent=book.book_type==='audio'?'Listen':'Read';
+        open.onclick=()=>readOnline(book);
+        finish.dataset.readingId=book.id;
+        finish.textContent=Reading.onlineBook(book.id)?.finished?'Undo finished':'Mark finished';
+        finish.onclick=()=>Reading.finish(Reading.onlineBook(book.id));
+        actions.prepend(open,finish);
+      }
       host.appendChild(card);
     }
   }
@@ -668,10 +680,38 @@
       host.appendChild(card);
     }
   }
+  async function readingRequest(batch) {
+    const cfg=await loadConfig(),token=await accessToken();
+    const url=cfg.url+'/rest/v1/reading_entries';
+    const headers={apikey:cfg.anonKey,Authorization:'Bearer '+token,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'};
+    if(batch){
+      const response=await fetch(url+'?on_conflict=user_id,book_id,entry',{method:'POST',headers,body:JSON.stringify(batch)});
+      if(!response.ok)throw Error('Sync pending');
+      return;
+    }
+    const result=[];
+    for(;;){
+      const response=await fetch(url+'?select=book_id,entry,payload,changed&order=book_id,entry&limit=500&offset='+result.length,{headers});
+      if(!response.ok)throw Error('Sync pending');
+      const page=await response.json();result.push(...page);
+      if(page.length<500)return result;
+    }
+  }
+  async function readOnline(book) {
+    let copy=state.books.find(b=>b.cloudBookId===book.id);
+    if(!copy?.storedPath){
+      await downloadBook(book);
+      copy=state.books.find(b=>b.cloudBookId===book.id && b.storedPath);
+    }
+    if(copy){setPage('local');await openBook(copy)}
+  }
   async function refreshOnline() {
+    const identity=accountKey(session);
     const [usage, listing] = await Promise.all([api('/me'), api('/books')]);
+    if(!session || accountKey(session)!==identity)return;
     account = usage;
     books = listing.books || [];
+    Reading.connect(usage.user.id,books,readingRequest,readOnline);
     renderQuota(); renderBooks(); updateAccountButton();
     await renderGroups().catch(error => {
       // Never leave a previous account's borrower/admin rows visible when a
@@ -866,6 +906,7 @@ async function downloadBook(book) {
       activeAccountKey = accountKey(storedSession);
       await persistAccounts();
     }
+    if(session?.user?.id) Reading.connect(session.user.id,[]);
     renderAccountSwitcher();
     // Where there is a library, both places are worth offering and the app opens on
     // its own; where there is not, the online shelf is the page.
@@ -936,7 +977,8 @@ async function downloadBook(book) {
     } else {
       $('#libraryNav').classList.remove('hidden');
       setPage('local');
-      if (session?.refresh_token) api('/me').then(refreshOnline).catch(() => sessionSave(null));
+      if (session?.refresh_token) refreshOnline().catch(()=>{});
+      window.addEventListener('online',()=>{if(session)refreshOnline().catch(()=>{})});
     }
     // A book arriving in the library is worth going to look at - but only where
     // there is a library for it to arrive in.

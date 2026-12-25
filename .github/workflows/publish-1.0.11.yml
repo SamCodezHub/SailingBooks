@@ -1,15 +1,17 @@
-name: Publish Sailing Books 1.0.10
+name: Publish Sailing Books 1.0.11
 
 on:
   push:
     branches: [main]
     paths:
-      - .github/workflows/publish-1.0.10.yml
+      - .github/workflows/publish-1.0.11.yml
       - main.js
       - preload.js
       - kokoro.cjs
       - server/**
       - tools/kokoro/**
+      - renderer/reading.js
+      - renderer/cloud-client.js
       - renderer/renderer.js
       - renderer/styles.css
       - renderer/index.html
@@ -34,7 +36,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: windows-installer
-          path: dist/Sailing-Books-Setup-1.0.10.exe
+          path: dist/Sailing-Books-Setup-1.0.11.exe
           if-no-files-found: error
           retention-days: 1
 
@@ -113,17 +115,17 @@ jobs:
         with:
           name: android-apk
           path: release-assets
-      - name: Publish version 1.0.10 release
+      - name: Publish version 1.0.11 release
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          if ! gh release view desktop-1.0.10 >/dev/null 2>&1; then
-            gh release create desktop-1.0.10 --title "Sailing Books 1.0.10" --notes "Sailing Books 1.0.10 restores embedded M4B audiobook chapters and chapter navigation. Quit Sailing Books from the tray before installing." --target "$GITHUB_SHA"
+          if ! gh release view desktop-1.0.11-r2 >/dev/null 2>&1; then
+            gh release create desktop-1.0.11-r2 --title "Sailing Books 1.0.11" --notes "Sailing Books 1.0.11 adds Continue Anywhere, chapter progress, finished books, bookmarks and notes. Quit Sailing Books from the tray before installing." --target "$GITHUB_SHA"
           fi
-          gh release upload desktop-1.0.10 release-assets/Sailing-Books-Setup-1.0.10.exe --clobber
+          gh release upload desktop-1.0.11-r2 release-assets/Sailing-Books-Setup-1.0.11.exe --clobber
           if [ -f release-assets/app-release.apk ]; then
-            cp release-assets/app-release.apk release-assets/Sailing-Books-1.0.10.apk
-            gh release upload desktop-1.0.10 release-assets/Sailing-Books-1.0.10.apk --clobber
+            cp release-assets/app-release.apk release-assets/Sailing-Books-1.0.11.apk
+            gh release upload desktop-1.0.11-r2 release-assets/Sailing-Books-1.0.11.apk --clobber
           fi
-          gh release edit desktop-1.0.10 --latest --notes "Sailing Books 1.0.10 restores embedded M4B audiobook chapters and chapter navigation. Quit Sailing Books from the tray before installing."
+          gh release edit desktop-1.0.11-r2 --latest --notes "Sailing Books 1.0.11 adds Continue Anywhere, chapter progress, finished books, bookmarks and notes. Quit Sailing Books from the tray before installing."

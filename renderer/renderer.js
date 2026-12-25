@@ -52,6 +52,7 @@ function publishIndex() {
 }
 const SETTINGS_KEY = 'sailing-books-settings';
 function save() {
+  if(currentBookId) Reading.remember(currentBook());
   if (WEB) { saveDeviceSettings(); if (BROWSER_LOCAL) publishIndex(); else saveRemoteProgress(); return; }
   publishIndex();
   try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* quota - strip covers */ try { const slim = { ...state, books: state.books.map(b => ({ ...b, cover: '' })) }; localStorage.setItem(STORE_KEY, JSON.stringify(slim)); } catch {} }
@@ -1228,6 +1229,8 @@ window.api?.onOpenEpubs?.(paths => {
 window.addEventListener('sb-cloud-book-downloaded', async (event) => {
   const saved = event.detail || {};
   if (!saved.storedPath || state.books.some(book => book.storedPath === saved.storedPath)) return;
+  const missing=state.books.find(b=>!b.storedPath && saved.cloudBookId && b.cloudBookId===saved.cloudBookId);
+  if(missing){missing.storedPath=saved.storedPath;save();render();return;}
   const type = typeOf(saved.fileName);
   if (!type) return;
   const book = {
@@ -1236,6 +1239,8 @@ window.addEventListener('sb-cloud-book-downloaded', async (event) => {
     folderId: null, addedAt: Date.now(), cover: '', progress: 0,
     ...(saved.cloudBookId ? { cloudBookId: saved.cloudBookId } : {})
   };
+  if (Reading.onlineBook(saved.cloudBookId)) book.readingOwner=Reading.owner();
+  Reading.restore(book);
   state.books.unshift(book);
   save(); render();
   try { await enrichBook(book); } catch {}
@@ -1737,6 +1742,7 @@ async function openPdfBook(book) {
   const doc = await window.pdfjsLib.getDocument({ url: pdfFileUrl(book.storedPath) }).promise;
   if (currentBookId !== book.id) { try { await doc.destroy(); } catch {} return; }
   pdfDoc = doc;
+  book.total=doc.numPages; save();
   pdfBookId = book.id;
   pdfZoom = fitPdfZoom();
   buildPdfPages();
@@ -1783,7 +1789,7 @@ function buildPdfPages() {
       const n = parseInt(el.dataset.page, 10);
       if (en.isIntersecting) {
         renderPdfPage(n);
-        trackPdfPage(n);
+
       } else if (el.dataset.rendered === '1') {
         // Virtualize far-away pages to bound memory on huge PDFs.
         const r = el.getBoundingClientRect();
@@ -1845,18 +1851,20 @@ function renderPdfPage(n) {
   });
 }
 
-let pdfTrackT = null;
+// Preloaded pages are not necessarily visible. Track the viewport midpoint.
+$('#pdfScroll').addEventListener('scroll', () => {
+  if (!pdfDoc || currentBookId!==pdfBookId) return;
+  const r=$('#pdfScroll').getBoundingClientRect();
+  const page=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.closest('.pdf-page');
+  if(page && Number(page.dataset.page)!==currentBook()?.pdfPage) trackPdfPage(Number(page.dataset.page));
+},{passive:true});
 function trackPdfPage(n) {
-  clearTimeout(pdfTrackT);
-  pdfTrackT = setTimeout(() => {
     const b = state.books.find(x => x.id === pdfBookId);
     if (!b || !pdfDoc) return;
     b.pdfPage = n;
     b.progress = pdfDoc.numPages > 1 ? (n - 1) / (pdfDoc.numPages - 1) : 1;
     save();
     updatePdfLabels();
-    render();
-  }, 500);
 }
 
 function updatePdfLabels() {
@@ -1926,6 +1934,13 @@ function captureEpubProgress() {
   save();
 }
 
+// Pages and Scroll are separate siblings of the PDF and audio views.
+function showReaderPane(activeId) {
+  for (const id of ['epubScroll', 'epubPaged', 'pdfScroll', 'audioWrap']) {
+    document.getElementById(id).classList.toggle('hidden', id !== activeId);
+  }
+}
+
 function renderEpubChapter(fragment) {
   const st = epubState;
   if (!st || !st.book || currentBookId !== st.book.id) return;
@@ -1933,8 +1948,7 @@ function renderEpubChapter(fragment) {
   if (!ch) return;
   updateChapterNav();
   const mode = epubMode();
-  $('#epubScroll').classList.toggle('hidden', mode !== 'scroll');
-  $('#epubPaged').classList.toggle('hidden', mode !== 'pages');
+  showReaderPane(mode === 'scroll' ? 'epubScroll' : 'epubPaged');
   if (mode === 'scroll') {
     $('#epubContent').innerHTML = ch.html;
     applyReaderStyle();
@@ -1942,7 +1956,7 @@ function renderEpubChapter(fragment) {
       if (!epubState || epubState.book.id !== st.book.id) return;
       const sc = $('#epubScroll');
       const max = sc.scrollHeight - sc.clientHeight;
-      sc.scrollTop = (st.book.progress > 0 && st.book.progress < 1 && max > 0) ? st.book.progress * max : 0;
+      sc.scrollTop = (st.book.progress > 0 && st.book.progress <= 1 && max > 0) ? st.book.progress * max : 0;
       if (fragment) jumpToFragment(fragment, false);
     });
   } else {
@@ -2482,7 +2496,8 @@ async function loadAudioChapters(book, force = false) {
   if (!book || book.type !== 'audio' || !window.api?.getAudioMeta) return null;
   const have = Array.isArray(book.chapters) ? book.chapters.filter(c => c && isFinite(c.start)).length : 0;
   const tries = book.audioMetaTries || 0;
-  const parserVersion = Number(book.audioMetaParserVersion) || 0;
+  const parserVersion = BROWSER_LOCAL && !book.mobileChapterScan ? 0 : Number(book.audioMetaParserVersion) || 0;
+  if(BROWSER_LOCAL)book.mobileChapterScan=true;
   if (!force && ((book.audioMetaDone && have) || (parserVersion >= 2 && tries >= 3))) return null;
   book.audioMetaTries = tries + 1;
   const meta = await window.api.getAudioMeta(book.storedPath).catch(() => null);
@@ -2964,11 +2979,11 @@ function changeFontSize(delta) {
 
 async function openBook(book) {
   if (!book) return;
+  if(!book.storedPath)return Reading.attach(book);
   // Already open (e.g. double-click after single-click opened it) — don't reload.
   if (currentBookId === book.id && !$('#readerView').classList.contains('hidden')) return;
-  closePdfDoc();
-  stopReading();
-  closeToc();
+  if (currentBookId) releaseReader();
+  Reading.restore(book);
   currentBookId = book.id;
   book.lastOpened = Date.now();
   save();
@@ -2983,9 +2998,8 @@ async function openBook(book) {
     : `Audiobook${chapCount ? ` · ${chapCount} chapter${chapCount === 1 ? '' : 's'}` : ''} · ${book.fileName}`;
   $('#epubFontControls').classList.toggle('hidden', book.type !== 'epub');
   $('#pdfControls').classList.toggle('hidden', book.type !== 'pdf');
-  $('#epubScroll').classList.toggle('hidden', book.type !== 'epub');
-  $('#pdfScroll').classList.toggle('hidden', book.type !== 'pdf');
-  $('#audioWrap').classList.toggle('hidden', book.type !== 'audio');
+  $('#chapterNav').classList.add('hidden');
+  showReaderPane(book.type === 'epub' ? 'epubScroll' : book.type === 'pdf' ? 'pdfScroll' : 'audioWrap');
   if (WEB) {
     // Remember the phone's clean-reading choice between books.
     $('#readerView').classList.toggle('immersive', !!state.settings.immersive);
@@ -2995,21 +3009,20 @@ async function openBook(book) {
 
   if (book.type === 'epub') {
     $('#epubContent').innerHTML = '<p style="color:#999">Loading book…</p>';
-    $('#pagedInner').innerHTML = '';
-    $('#pagedInner').style.transform = 'translateX(0)';
-    revokeEpubUrls();
-    epubState = null;
     try {
       const { chapters, toc } = await loadEpubChapters(book.storedPath);
       if (currentBookId !== book.id) return;
       if (!chapters.length) throw new Error('No readable chapters found');
       const idx = Math.min(Math.max(0, book.epubChapter || 0), chapters.length - 1);
       book.epubChapter = idx;
+      book.total=chapters.length;
+      save();
       epubState = { book, chapters, toc: toc || [], idx, page: 0, pages: 1 };
       closeToc();
       buildTocDrawer();
       renderEpubChapter();
     } catch (e) {
+      if (currentBookId !== book.id) return;
       console.error(e);
       $('#epubContent').innerHTML = `<p style="color:#b00"><b>Could not open this EPUB.</b><br>${escapeHtml(e.message)}<br><span style="color:#999">The file may be DRM-protected or corrupted.</span></p>`;
     }
@@ -3020,6 +3033,7 @@ async function openBook(book) {
       try {
         await openPdfBook(book);
       } catch (e) {
+        if (currentBookId !== book.id) return;
         console.error(e);
         $('#pdfPages').innerHTML = `<p style="color:#b00"><b>Could not open this PDF.</b><br>${escapeHtml(e.message)}</p>`;
       }
@@ -3036,7 +3050,7 @@ async function openBook(book) {
     $('#audioCover').innerHTML = acov ? `<img src="${acov}" alt="" onerror="this.remove()" onload="markCover(this)"/>` : '';
     audio.playbackRate = parseFloat($('#audioSpeed').value || '1');
     audio.onloadedmetadata = () => {
-      if (book.progressSeconds && book.progressSeconds < (audio.duration || 1e9) - 5) {
+      if (book.progressSeconds && book.progressSeconds < (audio.duration || 1e9)) {
         audio.currentTime = book.progressSeconds;
       }
     };
@@ -3044,8 +3058,8 @@ async function openBook(book) {
       if (audio.duration) {
         book.progress = audio.currentTime / audio.duration;
         book.progressSeconds = audio.currentTime;
-        clearTimeout(audio._sv);
-        audio._sv = setTimeout(save, 800);
+        Reading.remember(book);
+        if(!audio._sv) audio._sv=setTimeout(()=>{ audio._sv=null; save(); },1500);
         if (audioChapters.length > 1) {
           const idx = audioChapterIndex(audio.currentTime);
           if (idx !== audioChapterIdx) {
@@ -3056,7 +3070,7 @@ async function openBook(book) {
         }
       }
     };
-    audio.onended = () => { book.progress = 1; save(); render(); };
+    audio.onended = () => { book.progress = 1; save(); if(!book.finished) Reading.finish(book); render(); };
     updateChapterNav();
     buildTocDrawer();
     // Embedded chapters arrive in the background if we don't have them yet.
@@ -3070,7 +3084,7 @@ async function openBook(book) {
   }
 }
 
-function closeReader() {
+function releaseReader() {
   stopReading();
   closeToc();
   // persist epub position (chapter + within-chapter progress)
@@ -3081,6 +3095,11 @@ function closeReader() {
     save();
   }
   epubState = null;
+  epubJumpPage = null;
+  showReaderPane(null);
+  $('#epubContent').replaceChildren();
+  $('#pagedInner').replaceChildren();
+  $('#tocList').replaceChildren();
   audioChapters = [];
   audioChapterIdx = -1;
   if (b && b.type === 'pdf' && pdfBookId === b.id) {
@@ -3088,10 +3107,17 @@ function closeReader() {
     save();
   }
   const audio = $('#audioEl');
+  if (b?.type==='audio') {listening?.close();clearTimeout(audio._sv); audio._sv=null;save();}
+  clearTimeout(saveScrollT);
+  audio.onloadedmetadata = audio.ontimeupdate = audio.onended = null;
   try { audio.pause(); audio.removeAttribute('src'); audio.load(); } catch {}
   closePdfDoc();
   currentBookId = null;
   revokeEpubUrls();
+}
+
+function closeReader() {
+  releaseReader();
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   $('#readerView').classList.add('hidden');
   $('#libraryView').classList.remove('hidden');
@@ -3356,6 +3382,7 @@ function onlineMoveItems(b) {
 function bookMenuItems(b) {
   if (WEB && !BROWSER_LOCAL) return [{ label: 'Open', action: () => openBook(b) }, { label: 'Manage in the desktop app', action: desktopOnly }];
   return [
+    { label:b.finished?'Undo finished':'Mark finished', action:()=>Reading.finish(b) },
     // The one icon the app keeps: the book you right-clicked.
     { icon: '📖', label: kindVerb(b.type), action: () => openBook(b) },
     ...(b.folderId ? [{ label: 'Remove from folder', action: () => moveBookTo(b, null) }] : []),
@@ -3409,7 +3436,7 @@ function bookTile(b) {
     ${cov ? `<img class="shelf-thumb" src="${cov}" alt="" onerror="this.remove()"/>` : `<div class="shelf-thumb"></div>`}
     <div class="shelf-meta">
       <div class="shelf-title">${escapeHtml(b.title)}</div>
-      <div class="shelf-sub">${escapeHtml([b.author, kindLabel(b.type), chapterCount(b) ? chapterCount(b) + ' chapters' : ''].filter(Boolean).join(' · '))}</div>
+      <div class="shelf-sub">${escapeHtml([b.author, kindLabel(b.type), Reading.label(b)].filter(Boolean).join(' · '))}</div>
     </div>`;
   el.onpointerdown = (e) => beginBookPointer(e, b);
   el.oncontextmenu = (e) => {
@@ -3420,6 +3447,7 @@ function bookTile(b) {
 }
 
 function render() {
+  Reading.shelves($("#readingShelves"), state.books);
   // breadcrumb
   const bc = $('#breadcrumb');
   const cur = state.currentFolderId ? folderById(state.currentFolderId) : null;
@@ -3455,7 +3483,7 @@ function render() {
     looseGrid.innerHTML = '';
     const loose = searching
       ? state.books.filter(b => (b.title + ' ' + (b.author || '') + ' ' + b.fileName).toLowerCase().includes(q))
-      : state.books.filter(b => !b.folderId);
+      : state.books.filter(b => !b.folderId && !b.finished);
     loose.sort((a, b) => (b.lastOpened || 0) - (a.lastOpened || 0) || b.addedAt - a.addedAt);
     loose.forEach(b => looseGrid.appendChild(bookTile(b)));
     const noMatches = searching && !folders.length && !loose.length;
@@ -3478,7 +3506,7 @@ function render() {
     const el = document.createElement('div');
     el.className = 'book-card';
     el.dataset.bookId = b.id;
-    const pct = b.type === 'audio' && b.progressSeconds ? Math.round((b.progress || 0) * 100) : Math.round((b.progress || 0) * 100);
+
     const cov = coverSrc(b);
     el.innerHTML = `
       <div class="book-cover ${b.type === 'audio' ? 'audio' : ''}">
@@ -3488,7 +3516,7 @@ function render() {
       <div class="book-meta">
         <div class="book-title">${escapeHtml(b.title)}</div>
         <div class="book-sub">${escapeHtml(b.author || b.fileName)}${chapterCount(b) ? ` · ${chapterCount(b)} chapters` : ''}</div>
-        ${pct > 2 && pct < 99 ? `<div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>` : ''}
+        <div class="book-sub">${Reading.label(b)}</div>
       </div>`;
     el.onpointerdown = (e) => beginBookPointer(e, b);
     el.oncontextmenu = (e) => {
@@ -3614,11 +3642,12 @@ $('#epubScroll').addEventListener('wheel', (e) => {
 $('#epubScroll').addEventListener('scroll', () => {
   const sc = $('#epubScroll');
   clearTimeout(saveScrollT);
+  if (!epubState || epubMode()!=='scroll' || sc.classList.contains('hidden')) return;
+  const max = sc.scrollHeight-sc.clientHeight;
+  epubState.book.progress=max>0?sc.scrollTop/max:0;
+  Reading.remember(epubState.book);
   saveScrollT = setTimeout(() => {
-    const b = state.books.find(x => x.id === currentBookId);
-    if (!b || b.type !== 'epub') return;
-    const max = sc.scrollHeight - sc.clientHeight;
-    b.progress = max > 0 ? sc.scrollTop / max : 0;
+    if (!epubState) return;
     save();
   }, 400);
 }, { passive: true });
@@ -3661,11 +3690,33 @@ $('#epubScroll').addEventListener('touchmove', (e) => {
   if (epubRoll(dir)) { e.preventDefault(); edgeBase = e.touches[0].clientY; }
 }, { passive: false });
 
+// Keep the single audio element as the playback clock for Android controls.
+const listening=window.Capacitor?.Plugins?.Listening;
+if(listening){
+  const audio=$('#audioEl');
+  listening.addListener('control',({action,time})=>{
+    if(currentBook()?.type!=='audio')return;
+    if(action==='play')audio.play().catch(()=>toast('Tap play to resume'));
+    if(action==='pause')audio.pause();
+    if(action==='seek')audio.currentTime=time/1000;
+    if(action==='previous')audio.currentTime=Math.max(0,audio.currentTime-15);
+    if(action==='next')audio.currentTime=Math.min(audio.duration,audio.currentTime+30);
+  });
+  const update=()=>{
+    const b=currentBook();
+    if(b?.type!=='audio'||!Number.isFinite(audio.duration))return;
+    listening.update({title:b.title,playing:!audio.paused,time:Math.round(audio.currentTime*1000),
+      duration:Math.round(audio.duration*1000),speed:audio.playbackRate}).catch(()=>toast('Background controls unavailable'));
+  };
+  for(const event of ['playing','pause','seeked','ratechange'])audio.addEventListener(event,update);
+  audio.addEventListener('ended',()=>listening.close());
+}
 $('#btnBack15').onclick = () => { readerStep(-1); };
 $('#btnFwd30').onclick = () => { readerStep(1); };
 $('#audioSpeed').onchange = (e) => { $('#audioEl').playbackRate = parseFloat(e.target.value); };
 
 document.addEventListener('keydown', (e) => {
+  if($('#readingDialog').open)return;
   if (e.key === 'F11') {
     if (!$('#readerView').classList.contains('hidden')) { e.preventDefault(); toggleFullscreen(); }
     return;
@@ -3679,6 +3730,7 @@ document.addEventListener('keydown', (e) => {
   }
   if (e.key === 'Escape') {
     if (document.fullscreenElement) return; // let the browser exit fullscreen first
+    if ($('#readingDialog').open) return;
     if (colourMenuOpen()) closeColourMenu();
     else if (bgMenuOpen()) closeBgMenu();
     else if (settingsOpen()) closeSettings();
@@ -3728,6 +3780,7 @@ load();
 applyTheme(state.settings.theme);
 applyBackground(state.settings.background);
 function startApp() {
+  state.books.forEach(Reading.restore);
   loadVoices();
   speedMenu.value = String(state.settings.readRate || 1);
   if (!state.settings) state.settings = { fontSize: 18, fontFamily: "Georgia, 'Times Roman', serif", lineHeight: '1.7', theme: 'light' };

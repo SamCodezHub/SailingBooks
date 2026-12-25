@@ -507,19 +507,41 @@ body {
 #pdfPageLabel, #pdfZoomLabel { font-size: 12px; color: var(--muted); min-width: 52px; text-align: center; }
 #readerControls .font-group.hidden { display: none; }
 
-#audioWrap { flex: 1; overflow-y: auto; display: flex; align-items: flex-start; justify-content: center; padding: 48px 20px; }
+#audioWrap { flex: 1; min-height: 0; overflow-y: auto; display: flex; padding: clamp(12px, 3vw, 48px); container-type: size; }
 #audioWrap.hidden { display: none; }
-.audio-card { width: min(520px, 92vw); border: 1px solid var(--line); border-radius: 20px; padding: 36px 32px; text-align: center; box-shadow: var(--shadow); }
-.audio-cover { width: 120px; height: 120px; border-radius: 24px; background: var(--soft); display: flex; align-items: center; justify-content: center; font-size: 52px; margin: 0 auto; overflow: hidden; }
+.audio-card { margin: auto; width: min(100%, 1440px); min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: clamp(18px, 4cqw, 64px); border: 1px solid var(--line); border-radius: 24px; padding: clamp(16px, 4cqw, 64px); text-align: center; box-shadow: var(--shadow); }
+.audio-cover { width: min(100%, clamp(144px, 42cqh, 380px)); aspect-ratio: 1; border-radius: 6%; background: var(--soft); display: flex; align-items: center; justify-content: center; font-size: 72px; margin: auto; overflow: hidden; }
+.audio-details { min-width: 0; overflow-wrap: anywhere; }
+@container (min-width: 780px) {
+  .audio-card { grid-template-columns: minmax(0, 40%) minmax(0, 1fr); min-height: min(82cqh, 760px); }
+  .audio-cover { width: min(100%, max(220px, 100cqh - 8cqw)); }
+}
 .audio-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.audio-title { font-size: 20px; font-weight: 750; margin-top: 16px; }
-.audio-file { font-size: 12.5px; color: var(--muted); margin: 6px 0 18px; word-break: break-all; }
-#audioEl { width: 100%; }
-.audio-row { display: flex; gap: 10px; align-items: center; justify-content: center; margin-top: 16px; }
+.audio-title { font-size: clamp(24px, 3.2cqw, 48px); font-weight: 750; line-height: 1.15; text-wrap: balance; }
+.audio-file { font-size: clamp(14px, 1.4cqw, 18px); color: var(--muted); margin: 10px 0 clamp(20px, 5cqh, 44px); }
+#audioEl { width: 100%; display: block; }
+.audio-row { display: flex; flex-wrap: wrap; gap: clamp(10px, 1.5cqw, 22px); align-items: center; justify-content: center; margin-top: 24px; }
+.audio-row .btn, .audio-row select { min-height: 46px; padding: 10px 18px; font-size: 16px; }
+.audio-row .speed-label { font-size: 16px; gap: 10px; }
 .speed-label { font-size: 13px; color: var(--muted); display: flex; gap: 6px; align-items: center; }
 .speed-label select { border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; }
 .audio-note { font-size: 12px; color: var(--faint); margin-top: 16px; }
 
+.resume-row {display:flex; overflow-x:auto; gap:14px; padding:10px 0 22px}
+.resume-item {background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:12px; flex:1 0 235px; max-width:335px}
+.resume-item .btn:first-child {display:flex;align-items:center;gap:12px;text-align:left;white-space:normal;width:100%;border:none;background:none;padding:0;min-height:76px}
+.resume-item img {width:54px;height:76px;object-fit:cover;border-radius:6px}
+.resume-item span {min-width:0;overflow-wrap:anywhere}
+.resume-item small {display:block;color:var(--muted);margin-top:6px}
+.resume-item .btn:last-child {margin-top:10px}
+#readingShelves summary,#onlineShelves summary {cursor:pointer;font-weight:bold;margin-bottom:12px}
+#readingDialog {background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:18px; padding:24px; max-height:80vh; width:min(520px,94vw);overflow-wrap:anywhere}
+#readingDialog::backdrop {background:#0006}
+#readingDialog textarea {width:100%;min-height:90px;font:inherit;background:var(--bg);color:inherit;border:1px solid var(--line);border-radius:10px;padding:10px}
+#readingDialog button {margin:6px 4px 6px 0}
+#readingDialog p {margin-block:12px}
+.online-book-actions {flex-wrap:wrap}
+#syncStatus {color:var(--muted)}
 /* Pointer-drag drop targets */
 .folder-card.dragover { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent) inset; }
 #crumbHome.crumb-drop { background: var(--accent) !important; color: var(--on-accent) !important; border-radius: 99px; padding: 2px 12px; }
@@ -535,7 +557,7 @@ body {
 /* Clean reading (phone): hide every control, tap the page to get them back. */
 #readerView.immersive #readerBar,
 #readerView.immersive #chapterNav { display: none; }
-#readerView.immersive #audioWrap { padding-top: 0; align-items: center; }
+#readerView.immersive #audioWrap { padding-block: 12px; }
 #readerView.immersive .audio-card { border: 0; box-shadow: none; padding: 16px; }
 #readerView.immersive .audio-note { display: none; }
 #readerView.immersive #epubScroll { padding-top: 22px; }
@@ -552,7 +574,7 @@ body {
   position: fixed; inset: 0; top: 0; left: 0; right: 0; bottom: 0;
   width: 100%; height: 100%; background: var(--reader-bg); z-index: 1;
 }
-#readerView:fullscreen #audioWrap { align-items: center; padding-top: 24px; }
+#readerView:fullscreen #audioWrap { padding-block: 24px; }
 #btnFullscreen.active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 
 /* Reading flowchart (free nodes + connections) */
