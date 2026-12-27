@@ -145,9 +145,15 @@
   <!-- ===== Library view ===== -->
   <main id="libraryView">
     <div id="breadcrumbRow">
-      <nav id="breadcrumb"></nav>
-      <button class="btn small ghost" id="statisticsBtn" type="button">Statistics</button>
-      <div id="libHint">Click to open · Drag tiles onto folders or the chart · Right-click for options</div>
+      <div class="library-heading">
+        <nav id="breadcrumb" aria-label="Library"></nav>
+        <div id="librarySummary"></div>
+      </div>
+      <div id="libHint">Drag books to organize · Right-click for options</div>
+      <button class="btn ghost" id="statisticsBtn" type="button" aria-haspopup="dialog">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><path d="M5 20v-7M12 20V4M19 20V9"/></svg>
+        Statistics
+      </button>
     </div>
 
     <div id="dropOverlay" class="hidden">
@@ -388,15 +394,33 @@
 <script src="themes.js"></script>
 <dialog id="readingDialog"></dialog>
 <dialog id="statisticsDialog" aria-labelledby="statisticsTitle">
-  <header><h2 id="statisticsTitle">Statistics</h2><form method="dialog"><button class="btn ghost small">Close</button></form></header>
+  <header><h2 id="statisticsTitle">Reading statistics</h2><form method="dialog"><button class="icon-btn" aria-label="Close statistics" autofocus>×</button></form></header>
   <div class="stat-totals">
-    <div>Words read<strong id="wordsRead">—</strong></div>
+    <div>Books<strong id="statsCount">—</strong></div>
     <div>Total words<strong id="wordTotal">—</strong></div>
+    <div>Words read<strong id="wordsRead">—</strong></div>
     <div>Time in books<strong id="readerTime">—</strong></div>
   </div>
-  <p>Words read is estimated from your saved place in EPUBs and PDFs. Time counts only while the book is visible and this app has focus on this device.</p>
-  <div id="statsStatus" role="status"></div>
-  <div class="stats-table"><table><thead><tr><th>Book</th><th>Words read</th><th>Total words</th><th>Time</th></tr></thead><tbody id="statsBooks"></tbody></table></div>
+  <div class="stats-status"><span id="statsStatus" role="status"></span><button type="button" class="btn ghost small" id="statsRetry" hidden>Retry</button></div>
+  <div class="stats-tools">
+    <input type="search" id="statsSearch" aria-label="Search statistics" placeholder="Search title or author">
+    <select id="statsSort" aria-label="Sort books by">
+      <option value="recent">Recently opened</option><option value="title">Title A–Z</option>
+      <option value="size">Total words</option><option value="read">Words read</option><option value="time">Time in books</option>
+    </select>
+  </div>
+  <div class="stats-table"><table aria-label="Statistics for each book"><thead><tr><th>Book</th><th>Total words</th><th>Words read</th><th>Time</th></tr></thead><tbody id="statsBooks"></tbody></table>
+    <p id="statsEmpty" hidden>No matching books</p>
+  </div>
+  <p class="stats-footnote">Finished books count in full, including manual word counts. For other books, words read is estimated from your EPUB position or completed PDF pages. Time counts while the reader is in focus.</p>
+</dialog>
+<dialog id="wordDialog" aria-labelledby="wordTitle">
+  <form id="wordForm">
+    <h2 id="wordTitle">Word count</h2>
+    <p id="wordBook"></p>
+    <label>Total words<input id="wordInput" type="number" inputmode="numeric" min="1" max="999999999" step="1" required></label>
+    <footer><button class="btn ghost" type="button" id="wordClear">Clear</button><button class="btn ghost" type="button" id="wordCancel">Cancel</button><button class="btn primary">Save</button></footer>
+  </form>
 </dialog>
 <script src="reading.js"></script>
 <script src="renderer.js"></script>

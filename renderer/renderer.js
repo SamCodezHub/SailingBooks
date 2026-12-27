@@ -1645,9 +1645,8 @@ async function loadEpubChapters(storedPath, countOnly = false) {
     doc.querySelectorAll('[bgcolor], [background], [text]').forEach(n => { n.removeAttribute('bgcolor'); n.removeAttribute('background'); n.removeAttribute('text'); });
     const root = doc.querySelector('body') || doc;
     if (countOnly) {
-      if (!$('#statisticsDialog').open) break;
       chapters.push({ words:BookStats.count(root) });
-      if (chapters.length % 8 === 0) await new Promise(resolve=>setTimeout(resolve,0));
+      await new Promise(resolve=>setTimeout(resolve,0));
       continue;
     }
     const cdir = joinZipDir(opfDir, dirOf(href)) || dirOf(zpath);
@@ -3449,7 +3448,8 @@ function bookTile(b) {
     ${cov ? `<img class="shelf-thumb" src="${cov}" alt="" onerror="this.remove()"/>` : `<div class="shelf-thumb"></div>`}
     <div class="shelf-meta">
       <div class="shelf-title">${escapeHtml(b.title)}</div>
-      <div class="shelf-sub">${escapeHtml([b.author, kindLabel(b.type), Reading.label(b)].filter(Boolean).join(' · '))}</div>
+      <div class="shelf-sub">${escapeHtml(b.author || kindLabel(b.type))}</div>
+      ${BookStats.details(b)}
     </div>`;
   el.onpointerdown = (e) => beginBookPointer(e, b);
   el.oncontextmenu = (e) => {
@@ -3460,12 +3460,13 @@ function bookTile(b) {
 }
 
 function render() {
+  BookStats.indexLibrary(state.books);
   Reading.shelves($("#readingShelves"), state.books);
   // breadcrumb
   const bc = $('#breadcrumb');
   const cur = state.currentFolderId ? folderById(state.currentFolderId) : null;
-  if (!cur) bc.innerHTML = `<b>Library</b> · ${state.books.length} book(s)`;
-  else bc.innerHTML = `<span class="crumb" id="crumbHome" title="Back to library — or drop a book here to take it out of this folder">‹ Library</span> &nbsp;/&nbsp; <b>${escapeHtml(cur.name)}</b> · ${booksInFolder(cur.id).length}`;
+  if (!cur) bc.innerHTML = '<b>Library</b>';
+  else bc.innerHTML = `<button type="button" class="crumb" id="crumbHome" title="Back to library — or drop a book here to take it out of this folder">Library</button> / <b>${escapeHtml(cur.name)}</b>`;
   const ch = $('#crumbHome');
   if (ch) {
     ch.onclick = () => { resetChartUi(); state.currentFolderId = null; save(); render(); };
@@ -3509,7 +3510,7 @@ function render() {
     $('#shelfSection').style.display = 'none';
     $('#looseSection').style.display = 'none';
     $('#booksSection').style.display = '';
-    $('#booksTitle').textContent = `Books in “${cur.name}”`;
+    $('#booksTitle').textContent = state.search ? 'Search results' : 'Books';
     const grid = $('#booksGrid');
     grid.innerHTML = '';
     if (!list.length) {
@@ -3523,13 +3524,13 @@ function render() {
     const cov = coverSrc(b);
     el.innerHTML = `
       <div class="book-cover ${b.type === 'audio' ? 'audio' : ''}">
-        ${cov ? `<img src="${cov}" alt="" onerror="this.remove()" onload="markCover(this)"/>` : ''}
-        <span class="type-badge">${kindLabel(b.type)}</span>
+        <span class="cover-fallback" aria-hidden="true">${escapeHtml(b.title)}</span>
+        ${cov ? `<img src="${escapeHtml(cov)}" alt="" onerror="this.remove()" onload="markCover(this)"/>` : ''}
       </div>
       <div class="book-meta">
         <div class="book-title">${escapeHtml(b.title)}</div>
-        <div class="book-sub">${escapeHtml(b.author || b.fileName)}${chapterCount(b) ? ` · ${chapterCount(b)} chapters` : ''}</div>
-        <div class="book-sub">${Reading.label(b)}</div>
+        <div class="book-sub">${escapeHtml(b.author || '')}</div>
+        ${BookStats.details(b)}
       </div>`;
     el.onpointerdown = (e) => beginBookPointer(e, b);
     el.oncontextmenu = (e) => {

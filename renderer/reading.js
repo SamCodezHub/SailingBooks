@@ -127,7 +127,7 @@ const Reading = (() => {
         const src=coverSrc(cloud?state.books.find(x=>x.cloudBookId===b.cloudBookId):b);
         if(src){const img=new Image();img.src=src;img.alt='';open.append(img)}
         const info=document.createElement('span');
-        info.innerHTML='<b>'+escapeHtml(b.title)+'</b><small>'+escapeHtml(label(b))+'</small>';
+        info.innerHTML='<b>'+escapeHtml(b.title)+'</b>'+(cloud?'<small>'+escapeHtml(label(b))+'</small>':BookStats.details(b));
         open.append(info);
         button(card,finished?'Undo':'Mark finished',()=>finish(b));
         row.append(card);
@@ -298,7 +298,7 @@ const BookStats = (() => {
   const timeKey = book => 'sb-time/' + book.id;
   const wordsKey = book => 'sb-words-v1/' + book.id + '/' + book.addedAt;
   const elapsed = book => Number(localStorage.getItem(timeKey(book))) || 0;
-  let active = null, since = null, scan = 0;
+  let active = null, since = null;
 
   function tick(pause = false) {
     const now = performance.now();
@@ -333,17 +333,30 @@ const BookStats = (() => {
     for (const n of root.querySelectorAll('p,div,br,li,h1,h2,h3,h4,h5,h6,section,td,blockquote')) n.after(' ');
     return words(root.textContent);
   }
-  async function pdfCounts(book, token) {
+  async function pdfCounts(book) {
     await pdfReady();
     const pdf = await window.pdfjsLib.getDocument({url:pdfFileUrl(book.storedPath)}).promise;
-    const counts = [];
+    // Keep partial page counts separate so a restart cannot turn them into a total.
+    const checkpoint = 'sb-pdf-partial/' + wordsKey(book);
+    let counts = [];
     try {
-      for (let i=1; i<=pdf.numPages && token===scan; i++) {
+      try {
+        const saved = JSON.parse(localStorage.getItem(checkpoint));
+        if (saved?.pages===pdf.numPages && Array.isArray(saved.counts) && saved.counts.length<pdf.numPages &&
+            saved.counts.every(n=>Number.isSafeInteger(n) && n>=0)) counts = saved.counts;
+      } catch { /* Start at page one. */ }
+      for (let i=counts.length+1; i<=pdf.numPages; i++) {
+        if (!library.has(wordsKey(book))) throw Error('Removed book');
         const page = await pdf.getPage(i);
         const text = await page.getTextContent();
         counts.push(words(text.items.map(item => item.str).join(' ')));
         page.cleanup();
+        if (i%40===0 && i<pdf.numPages) {
+          try { localStorage.setItem(checkpoint,JSON.stringify({pages:pdf.numPages,counts})); } catch {}
+        }
+        if (i%5===0) await new Promise(resolve=>setTimeout(resolve,0));
       }
+      try { localStorage.removeItem(checkpoint); } catch {}
       return counts;
     } finally { await pdf.destroy(); }
   }
@@ -360,56 +373,226 @@ const BookStats = (() => {
     const fraction = pdf ? 0 : Math.min(1, Math.max(0,b.progress||0));
     return before + Math.floor((counts[index]||0)*fraction);
   }
-  async function show() {
-    const token = ++scan;
-    const books = [...state.books].sort((a,b)=>(b.lastOpened||0)-(a.lastOpened||0));
-    const body = $('#statsBooks');
-    body.replaceChildren();
-    let total = 0, read = 0, unavailable = 0;
-    const number = n => n.toLocaleString();
-    const update = () => {
-      $('#wordsRead').textContent = number(read);
-      $('#wordTotal').textContent = number(total);
-    };
-    update();
-    $('#readerTime').textContent = duration(books.reduce((sum,b)=>sum+elapsed(b),0));
-    const rows = books.map(b => {
-      const row = body.insertRow();
-      row.insertCell().textContent = b.title;
-      const a = row.insertCell(), t = row.insertCell();
-      a.textContent = t.textContent = b.type==='audio' ? '—' : '…';
-      row.insertCell().textContent = duration(elapsed(b));
-      return {b,a,t};
-    });
-    dialog.showModal();
-    const textBooks = rows.filter(row=>row.b.type!=='audio');
-    for (const [i,{b,a,t}] of textBooks.entries()) {
-      if (scan!==token) return;
-      $('#statsStatus').textContent = 'Counting words · '+(i+1)+' / '+textBooks.length;
+  // Keep the v1 chapter/page arrays so existing libraries need no recount.
+  // The library owns the queue. Opening or closing a dialog never cancels it.
+  const library = new Map();
+  const number = n => n.toLocaleString();
+  const sum = counts => counts.reduce((total,n)=>total+n,0);
+  const manualKey = b => 'sb-manual/' + wordsKey(b);
+  let running = false;
+  let remoteRequested = false;
+
+  function loadEntry(book) {
+    let counts, manual;
+    try {
+      counts = JSON.parse(localStorage.getItem(wordsKey(book)));
+      manual = Number(localStorage.getItem(manualKey(book)));
+    } catch { /* Invalid cache entries can be rebuilt. */ }
+    if (!Array.isArray(counts) || !counts.length ||
+        !counts.every(n=>Number.isSafeInteger(n) && n>=0)) counts = null;
+    const size = counts ? sum(counts) : 0;
+    return {book, counts, size, path:book.storedPath,
+      manual:Number.isSafeInteger(manual) && manual>0 ? manual : 0,
+      pending:book.type!=='audio' && !counts && !!book.storedPath};
+  }
+  function indexLibrary(books) {
+    const current = new Set(books.map(wordsKey));
+    for (const key of library.keys()) if (!current.has(key)) library.delete(key);
+    for (const book of books) {
+      const key = wordsKey(book);
+      const entry = library.get(key);
+      if (!entry || entry.path!==book.storedPath) library.set(key,loadEntry(book));
+      else entry.book = book;
+    }
+    updateSummary();
+    if (dialog.open) drawStats();
+    // Connected readers should not fetch a remote library on startup.
+    if (!WEB || BROWSER_LOCAL || remoteRequested) runQueue();
+  }
+  async function runQueue() {
+    if (running) return;
+    running = true;
+    try {
+      while (true) {
+        const queue = [...library.values()].filter(e=>e.pending);
+        // Avoid holding up many short EPUBs behind a large textbook.
+        const entry = queue.find(e=>e.book.type==='epub') || queue[0];
+        if (!entry) break;
+        const {book} = entry;
+        await new Promise(resolve=>setTimeout(resolve,60));
+        if (library.get(wordsKey(book))!==entry) continue;
+        try {
+          const counts = book.type==='pdf' ? await pdfCounts(book) : await loadEpubChapters(entry.path,true);
+          if (!counts.length) throw Error('Empty document');
+          if (library.get(wordsKey(book))!==entry) continue;
+          entry.counts = counts;
+          entry.size = sum(counts);
+          try { localStorage.setItem(wordsKey(book),JSON.stringify(counts)); }
+          catch { entry.unsaved = true; }
+        } catch { entry.failed = true; }
+        entry.pending = false;
+        refresh(entry);
+      }
+    } finally { running = false; }
+  }
+  function updateSummary() {
+    const books = state.currentFolderId ? booksInFolder(state.currentFolderId) : state.books;
+    let total = 0, known = 0;
+    for (const b of books) {
+      const entry = library.get(wordsKey(b));
+      if (!entry) continue;
+      const size = entry.size || entry.manual;
+      if (size) { known++; total+=size; }
+    }
+    $('#librarySummary').textContent = number(books.length)+(books.length===1?' book':' books')+
+      (known?' · '+number(total)+' words'+(known<books.length?' ('+known+' counted)':''):'');
+  }
+  function detailText(b) {
+    const entry = library.get(wordsKey(b));
+    const size = entry.size || entry.manual;
+    const position = Reading.label({...b,total:b.total || entry.counts?.length});
+    const text = size ? number(size)+(size===1?' word':' words') : entry.pending ? 'Counting…' : '';
+    return '<span class="book-position" title="'+escapeHtml(position)+'">'+escapeHtml(position)+'</span>'+
+      '<span class="book-facts"><span>'+kindLabel(b.type)+'</span>'+text+'</span>';
+  }
+  function details(b) {
+    return '<span class="book-details" data-stats-id="'+escapeHtml(b.id)+'">'+detailText(b)+'</span>';
+  }
+  function refresh(entry) {
+    for (const el of document.querySelectorAll('[data-stats-id]')) {
+      if (el.dataset.statsId===String(entry.book.id)) el.innerHTML = detailText(entry.book);
+    }
+    updateSummary();
+    if (dialog.open) drawStats(entry);
+  }
+
+  const wordDialog = document.getElementById('wordDialog');
+  function editWords(entry) {
+    $('#wordBook').textContent = entry.book.title;
+    $('#wordInput').value = entry.manual || '';
+    $('#wordCancel').onclick = ()=>wordDialog.close();
+    function saveManual(value) {
       try {
-        let counts = JSON.parse(localStorage.getItem(wordsKey(b)) || 'null');
-        if (!counts) {
-          if (!b.storedPath) throw Error('Missing book');
-          counts = b.type==='pdf' ? await pdfCounts(b, token) : await loadEpubChapters(b.storedPath,true);
-          if (token!==scan || !dialog.open) return;
-          try { localStorage.setItem(wordsKey(b),JSON.stringify(counts)); } catch {}
-        }
-        const size = counts.reduce((sum,n)=>sum+n,0);
-        if (!size) throw Error('No text');
-        const progress = estimate(b,counts);
-        total += size; read += progress;
-        a.textContent = number(progress); t.textContent = number(size);
-        update();
-      } catch {
-        unavailable++;
-        a.textContent = t.textContent = '—';
+        if (value) localStorage.setItem(manualKey(entry.book),String(value));
+        else localStorage.removeItem(manualKey(entry.book));
+        entry.manual = value;
+        wordDialog.close();
+        refresh(entry);
+      } catch { $('#wordBook').textContent = 'Free device storage to save this count.'; }
+    }
+    $('#wordClear').hidden = !entry.manual;
+    $('#wordClear').onclick = ()=>saveManual(0);
+    $('#wordForm').onsubmit = event => {
+      event.preventDefault();
+      saveManual($('#wordInput').valueAsNumber);
+    };
+    wordDialog.showModal();
+    $('#wordInput').focus();
+  }
+
+  function makeRow({entry,size,read,time}) {
+    const b = entry.book;
+    const row = document.createElement('tr');
+    const bookCell = row.insertCell();
+    const info = document.createElement('div');
+    info.className = 'stats-book';
+    const cover = coverSrc(b);
+    if (cover) {
+      const img = new Image();
+      img.loading = 'lazy';
+      img.alt = '';
+      img.src = cover;
+      img.onerror = ()=>img.remove();
+      info.append(img);
+    }
+    const meta = document.createElement('div');
+    meta.innerHTML = '<b>'+escapeHtml(b.title)+'</b><small>'+
+      escapeHtml([kindLabel(b.type),b.author].filter(Boolean).join(' · '))+'</small>';
+    info.append(meta);
+    bookCell.append(info);
+    const countCell = row.insertCell();
+    if (entry.size) countCell.textContent = number(size);
+    else if (entry.pending && !entry.manual) countCell.textContent = 'Counting…';
+    else {
+      const button = document.createElement('button');
+      button.className = 'manual-count';
+      button.textContent = size ? number(size) : 'Add count';
+      button.title = (size?'Edit manual count':'Enter word count')+' for '+b.title;
+      button.onclick = ()=>editWords(entry);
+      countCell.append(button);
+    }
+    const readCell = row.insertCell();
+    readCell.textContent = read === null ? '—' : number(read);
+    if (read !== null) {
+      const progress = document.createElement('progress');
+      progress.max = size;
+      progress.value = read;
+      progress.setAttribute('aria-label','Words read in '+b.title);
+      readCell.append(progress);
+    }
+    row.insertCell().textContent = duration(time);
+    return row;
+  }
+  function drawStats(changed) {
+    let total = 0, readTotal = 0, ms = 0, pending = 0, counted = 0, failed = 0, unsaved = 0;
+    const rows = [];
+    const query = $('#statsSearch').value.trim().toLowerCase();
+    const sort = $('#statsSort').value;
+    for (const entry of library.values()) {
+      const b = entry.book;
+      const size = entry.size || entry.manual;
+      // Completion affects statistics only. Undo uses the original saved place.
+      let read = null;
+      if (b.finished && size) read = size;
+      else if (entry.size) read = estimate(b,entry.counts);
+      const time = elapsed(b);
+      total+=size; readTotal+=(read ?? 0); ms+=time;
+      if (size) counted++;
+      if (entry.pending) pending++;
+      if (entry.failed) failed++;
+      if (entry.unsaved && entry.size) unsaved++;
+      if (!query || [b.title,b.author,kindLabel(b.type)].join(' ').toLowerCase().includes(query)) {
+        rows.push({entry,size,read,time,recent:b.lastOpened||0,title:b.title || ''});
       }
     }
-    if (token===scan) $('#statsStatus').textContent = !books.length ? 'Your library is empty.' :
-      'PDFs count pages before your current page. Audiobooks contribute time only.' +
-      (unavailable ? ' Text unavailable for '+unavailable+' book(s).' : '');
+    $('#statsCount').textContent = number(library.size);
+    $('#wordTotal').textContent = number(total);
+    $('#wordsRead').textContent = number(readTotal);
+    $('#readerTime').textContent = duration(ms);
+    const status = ['Word counts saved for '+(counted-unsaved)+' of '+library.size+' books'];
+    if (pending) status.push(pending+' queued or counting');
+    if (failed) status.push(failed+' failed');
+    if (unsaved) status.push('Storage full');
+    $('#statsStatus').textContent = library.size ? status.join(' · ') : 'Your library is empty.';
+    $('#statsRetry').hidden = !failed;
+    rows.sort((a,b)=>(sort==='title'?0:b[sort]-a[sort]) || a.title.localeCompare(b.title));
+    const body = $('#statsBooks');
+    if (changed && sort!=='size' && sort!=='read') {
+      // Preserve focus, scroll and loaded cover images while indexing.
+      const i = rows.findIndex(row=>row.entry===changed);
+      if (i!==-1) body.rows[i].replaceWith(makeRow(rows[i]));
+    } else {
+      body.replaceChildren(...rows.map(makeRow));
+    }
+    $('#statsEmpty').hidden = !!rows.length || !library.size;
   }
-  dialog.onclose = () => { scan++; };
-  document.getElementById('statisticsBtn').onclick = show;
-  return {start, stop, tick, count};
+  document.getElementById('statsRetry').onclick = () => {
+    for (const e of library.values()) if (e.failed) {
+      e.failed = false;
+      e.pending = true;
+    }
+    drawStats();
+    runQueue();
+  };
+  document.getElementById('statsSearch').oninput = ()=>drawStats();
+  document.getElementById('statsSort').onchange = ()=>drawStats();
+  document.getElementById('statisticsBtn').onclick = () => {
+    remoteRequested = true;
+    $('#statsSearch').value = '';
+    indexLibrary(state.books);
+    drawStats();
+    dialog.showModal();
+    dialog.querySelector('.stats-table').scrollTop = 0;
+  };
+  return {start, stop, tick, count, indexLibrary, details};
 })();
