@@ -124,12 +124,14 @@ const Reading = (() => {
       for(const b of list){
         const card=document.createElement('div');card.className='resume-item';
         const open=button(card,'',()=>cloud?openOnline(b.source):openBook(b));
-        const src=coverSrc(cloud?state.books.find(x=>x.cloudBookId===b.cloudBookId):b);
-        if(src){const img=new Image();img.src=src;img.alt='';open.append(img)}
-        const info=document.createElement('span');
-        info.innerHTML='<b>'+escapeHtml(b.title)+'</b>'+(cloud?'<small>'+escapeHtml(label(b))+'</small>':BookStats.details(b));
-        open.append(info);
-        button(card,finished?'Undo':'Mark finished',()=>finish(b));
+        open.className='shelf-card';
+        open.innerHTML=shelfContents(b,cloud);
+        const action=button(card,'',()=>finish(b));
+        action.className='shelf-action';
+        action.title=finished?'Undo finished':'Mark finished';
+        action.setAttribute('aria-label',action.title+' · '+b.title);
+        const icon=finished?'M9 5 4 10l5 5M4 10h10a6 6 0 0 1 0 12':'M5 12l4 4L19 6';
+        action.innerHTML='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+icon+'"/></svg>';
         row.append(card);
       }
       section.append(row);host.append(section);

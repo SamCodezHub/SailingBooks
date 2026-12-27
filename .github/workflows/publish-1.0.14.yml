@@ -1,10 +1,10 @@
-name: Publish Sailing Books 1.0.13
+name: Publish Sailing Books 1.0.14
 
 on:
   push:
     branches: [main]
     paths:
-      - .github/workflows/publish-1.0.13.yml
+      - .github/workflows/publish-1.0.14.yml
       - main.js
       - preload.js
       - kokoro.cjs
@@ -36,7 +36,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: windows-installer
-          path: dist/Sailing-Books-Setup-1.0.13.exe
+          path: dist/Sailing-Books-Setup-1.0.14.exe
           if-no-files-found: error
           retention-days: 1
 
@@ -115,17 +115,17 @@ jobs:
         with:
           name: android-apk
           path: release-assets
-      - name: Publish version 1.0.13 release
+      - name: Publish version 1.0.14 release
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          if ! gh release view desktop-1.0.13 >/dev/null 2>&1; then
-            gh release create desktop-1.0.13 --title "Sailing Books 1.0.13" --notes "Sailing Books 1.0.13 improves the library and saves word counts in the background. Finished books now count in full in Statistics while keeping your saved place. Quit Sailing Books from the tray before installing." --target "$GITHUB_SHA"
+          if ! gh release view desktop-1.0.14 >/dev/null 2>&1; then
+            gh release create desktop-1.0.14 --title "Sailing Books 1.0.14" --notes "Sailing Books 1.0.14 uses the same compact card size for Continue Reading, Finished and Unsorted Books. Use the corner checkmark to mark a book finished and the arrow to undo. Quit Sailing Books from the tray before installing." --target "$GITHUB_SHA"
           fi
-          gh release upload desktop-1.0.13 release-assets/Sailing-Books-Setup-1.0.13.exe --clobber
+          gh release upload desktop-1.0.14 release-assets/Sailing-Books-Setup-1.0.14.exe --clobber
           if [ -f release-assets/app-release.apk ]; then
-            cp release-assets/app-release.apk release-assets/Sailing-Books-1.0.13.apk
-            gh release upload desktop-1.0.13 release-assets/Sailing-Books-1.0.13.apk --clobber
+            cp release-assets/app-release.apk release-assets/Sailing-Books-1.0.14.apk
+            gh release upload desktop-1.0.14 release-assets/Sailing-Books-1.0.14.apk --clobber
           fi
-          gh release edit desktop-1.0.13 --latest --notes "Sailing Books 1.0.13 improves the library and saves word counts in the background. Finished books now count in full in Statistics while keeping your saved place. Quit Sailing Books from the tray before installing."
+          gh release edit desktop-1.0.14 --latest --notes "Sailing Books 1.0.14 uses the same compact card size for Continue Reading, Finished and Unsorted Books. Use the corner checkmark to mark a book finished and the arrow to undo. Quit Sailing Books from the tray before installing."

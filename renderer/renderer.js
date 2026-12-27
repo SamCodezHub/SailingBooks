@@ -3439,18 +3439,28 @@ function folderTile(f) {
   return el;
 }
 // Book tile: compact, folder-like — one book per tile, draggable.
+function shelfContents(b, cloud = false) {
+  const local = cloud ? state.books.find(x => x.cloudBookId === b.cloudBookId) : b;
+  const cov = coverSrc(local);
+  const title = escapeHtml(b.title);
+  const author = escapeHtml(local?.author || b.source?.author || '');
+  const details = cloud
+    ? `<span class="book-details"><span class="book-position">${escapeHtml(Reading.label(b))}</span><span class="book-facts"><span>${kindLabel(b.type)}</span></span></span>`
+    : BookStats.details(b);
+  return `
+    <span class="shelf-thumb">${cov ? `<img src="${escapeHtml(cov)}" alt="" onerror="this.remove()"/>` : ''}</span>
+    <span class="shelf-meta">
+      <span class="shelf-title" title="${title}">${title}</span>
+      <span class="shelf-sub" title="${author}">${author}</span>
+      ${details}
+    </span>`;
+}
+
 function bookTile(b) {
   const el = document.createElement('div');
-  el.className = 'book-tile';
+  el.className = 'book-tile shelf-card';
   el.dataset.bookId = b.id;
-  const cov = coverSrc(b);
-  el.innerHTML = `
-    ${cov ? `<img class="shelf-thumb" src="${cov}" alt="" onerror="this.remove()"/>` : `<div class="shelf-thumb"></div>`}
-    <div class="shelf-meta">
-      <div class="shelf-title">${escapeHtml(b.title)}</div>
-      <div class="shelf-sub">${escapeHtml(b.author || kindLabel(b.type))}</div>
-      ${BookStats.details(b)}
-    </div>`;
+  el.innerHTML = shelfContents(b);
   el.onpointerdown = (e) => beginBookPointer(e, b);
   el.oncontextmenu = (e) => {
     e.preventDefault(); e.stopPropagation();
