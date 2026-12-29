@@ -16,6 +16,7 @@
     "check:books": "electron harness/check-all-books.js",
     "tunnel:fix": "node server/fixed-url.js",
     "build:web": "node web/build.js",
+    "icons:windows": "powershell -NoProfile -ExecutionPolicy Bypass -File tools/make-brand-icons.ps1",
     "deploy": "node web/build.js && vercel deploy --prod",
     "prepare:voice": "npm ci --prefix tools/kokoro --ignore-scripts --no-audit --no-fund && node tools/kokoro/prepare.cjs",
     "predist": "npm run prepare:voice",

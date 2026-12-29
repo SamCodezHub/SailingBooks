@@ -30,6 +30,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm run icons:windows
       - run: npm run dist -- --publish never
       - name: Verify offline voices in the packaged app
         run: node harness/check-kokoro.cjs dist/win-unpacked/resources/kokoro

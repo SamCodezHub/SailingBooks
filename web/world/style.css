@@ -31,7 +31,7 @@ header{position:fixed;top:0;width:100%;z-index:5;transition:background .4s}
 .scrolled .bar{height:72px;border-color:transparent}
 #progress{height:1px;background:var(--gold);transform-origin:left;transform:scaleX(0)}
 .brand{font:600 clamp(24px,2.1vw,36px)/1 var(--serif);letter-spacing:-.04em;gap:11px;white-space:nowrap}
-.brand svg{color:var(--gold);width:1.45em;height:1.4em}
+.brand img{width:1.3em;height:1.3em;flex:none;object-fit:cover;border-radius:8px}
 nav{gap:clamp(24px,3.1vw,65px);font-size:14px}
 nav a,footer a{color:#f1f3f9;transition:color .25s}
 nav a:hover,nav .current,footer a:hover{color:var(--gold)}
@@ -163,7 +163,7 @@ footer{font-size:14px;padding-top:22px;border-top:1px solid var(--line)}
  .editions{gap:12px}
 }
 @media(max-width:540px){
- .brand{font-size:21px;gap:6px}.brand svg{width:30px}
+ .brand{font-size:21px;gap:6px}
  .bar,.scrolled .bar{height:65px;gap:11px}
  .bar .account{font-size:12px;padding:8px 12px;gap:7px}
  .bar .account svg{width:14px}

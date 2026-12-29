@@ -27,9 +27,9 @@ const DENSITIES = [
 
 // How much of the adaptive canvas the tile fills. Android shows the middle 72dp
 // of the 108dp canvas, so a full-bleed tile would have its corners clipped.
-const ADAPTIVE_SCALE = 0.68;
-const SPLASH_SCALE = 0.22;
-const BACKGROUND = '#ffffff';
+const ADAPTIVE_SCALE = 0.9;
+const SPLASH_SCALE = 0.3;
+const BACKGROUND = '#041121';
 
 function pngSize(file) {
   const b = fs.readFileSync(file);
@@ -86,9 +86,9 @@ app.whenReady().then(async () => {
   }
 
   // The adaptive icon's background layer, so the tile sits on the same white it
-  // was drawn for instead of whatever placeholder colour was there.
+// was drawn for so it matches the navy background in the supplied artwork.
   const colors = path.join(RES, 'values', 'ic_launcher_background.xml');
-  fs.writeFileSync(colors, '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#FFFFFF</color>\n</resources>\n');
+  fs.writeFileSync(colors, '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">' + BACKGROUND + '</color>\n</resources>\n');
 
   console.log('  wrote ' + written + ' image(s) into android/app/src/main/res');
   console.log('  adaptive icon background set to ' + BACKGROUND);
