@@ -188,3 +188,12 @@ footer{font-size:14px;padding-top:22px;border-top:1px solid var(--line)}
   .hero .base{bottom:13px}
 }
 @media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}*,*:before,*:after{animation:none!important;transition:none!important}}
+/* The space between chapters is the camera track. Keep anchors on the copy. */
+.journey main{display:flex;flex-direction:column;gap:304svh}
+.journey:not(.exploring) .stage:after{opacity:calc(1 - var(--flight,0));transition:none}
+.passage{position:absolute;width:100%;color:var(--cream);font:600 clamp(26px,3vw,46px)/1.2 var(--serif);text-shadow:0 2px 12px #000,0 1px 4px #000;text-align:center;opacity:0;background:linear-gradient(transparent,#020b19ad);padding:12vh 0 6vh;bottom:0}
+.passage:before,.passage:after{display:inline-block;content:'';height:1px;width:min(8vw,88px);vertical-align:middle;background:linear-gradient(90deg,transparent,var(--gold));margin:0 17px}
+.passage:after{transform:scaleX(-1)}
+@media(max-aspect-ratio:11/10),(max-width:800px){
+  .journey .stage canvas{height:100%;bottom:0;mask-image:linear-gradient(rgba(0,0,0,var(--flight,0)) max(40%,100% - 121vw),#000 max(51%,100% - 98vw))}
+}

@@ -19,14 +19,14 @@ float noise(vec2 p){
 export async function atmosphere(scene,camera,small) {
   const skyMap=await new T.TextureLoader().loadAsync('/world/night.webp');
   skyMap.colorSpace=T.SRGBColorSpace;
-  const shared={time:{value:0},aspect:{value:1},moon:{value:new T.Vector2()},sunset:{value:0},violet:{value:0}};
+  const shared={frameHeight:{value:1},time:{value:0},aspect:{value:1},moon:{value:new T.Vector2()},sunset:{value:0},violet:{value:0}};
   const sky=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
     uniforms:{...shared,skyMap:{value:skyMap},mirror:{value:false},drift:{value:0}},
     depthWrite:false,depthTest:false,
     vertexShader:quadVertex,
     fragmentShader:`
     uniform sampler2D skyMap;
-    uniform float aspect,time,sunset,violet,drift;
+    uniform float aspect,time,sunset,violet,drift,frameHeight;
     uniform vec2 moon;
     uniform bool mirror;
     varying vec2 coord;
@@ -34,6 +34,7 @@ export async function atmosphere(scene,camera,small) {
     void main(){
       vec2 p=coord;
       if(mirror) p=vec2(1.-p.x,1.-p.y);
+      p.y/=frameHeight;
       float s=max(1.,aspect/2.18);
       vec2 uv=vec2(.5+(p.x-.5)*min(.99,aspect/1.65)+drift, (p.y-.48)*1.68/s+.008);
       uv.x=clamp(uv.x,.002,.998);
@@ -81,7 +82,7 @@ export async function atmosphere(scene,camera,small) {
       }`,
       fragmentShader:`
       uniform sampler2D tDiffuse;
-      uniform float time,aspect,sunset,violet;
+      uniform float time,aspect,sunset,violet,frameHeight;
       uniform vec2 moon;
       varying vec4 mirrorCoord;
       varying vec4 clip;
@@ -89,6 +90,7 @@ export async function atmosphere(scene,camera,small) {
       ${noise}
       void main(){
         vec2 uv=.5+.5*clip.xy/clip.w;
+        uv.y/=frameHeight;
         if(uv.y>.48) discard;
         vec2 p=pos.xz*vec2(1.45,8.7);
         float t=time*.58;
@@ -115,9 +117,10 @@ export async function atmosphere(scene,camera,small) {
   Object.assign(sea.material.uniforms,shared);
   sea.rotation.x=-Math.PI/2;sea.position.set(0,-.15,0);
   scene.add(sea);
-  return (t,center,aspect,pan,warm,purple)=>{
+  return (t,center,aspect,pan,warm,purple,frameHeight)=>{
+    shared.frameHeight.value=frameHeight;
     shared.time.value=t;shared.aspect.value=aspect;
-    shared.moon.value.set(center+(center>.5?.215:-.215)/aspect+pan,.718);
+    shared.moon.value.set(center+(Math.tanh(11*(center-.5))*.22-.215*Math.min(1,(1-frameHeight)*2.5))/aspect+pan,.718);
     shared.sunset.value=warm;shared.violet.value=purple;
     sky.material.uniforms.drift.value=-pan+.016*Math.sin(t*.064);
   };
