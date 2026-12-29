@@ -367,7 +367,7 @@ body {
 #readerTitle { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #readerMeta { font-size: 12px; color: var(--muted); }
 #readerActions { display: flex; align-items: center; justify-content: flex-end; gap: 14px; margin-left: auto; flex: 0 0 auto; }
-#readerControls { display: flex; justify-content: flex-end; }
+#readerControls { display: flex; align-items:center; justify-content: flex-end; gap:10px; }
 #readerControls .font-group { display: flex; align-items: center; gap: 7px; }
 
 /* At the desktop minimum width, the caption buttons leave less room for the
@@ -568,13 +568,13 @@ body {
 }
 .shelf-action:is(:hover,:focus-visible) { background:var(--accent); color:var(--on-accent); }
 @media (max-width:540px) {
-  #readingShelves .resume-row, #onlineShelves .resume-row {
+  #readingShelves .resume-row {
     grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:100%;
     overflow-x:auto; scroll-snap-type:x mandatory; padding-block:5px;
   }
   .resume-item { scroll-snap-align:start; }
 }
-#readingShelves summary,#onlineShelves summary {cursor:pointer;font-weight:bold;margin-bottom:12px}
+#readingShelves summary {cursor:pointer;font-weight:bold;margin-bottom:12px}
 #readingDialog {background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:18px; padding:24px; max-height:80vh; width:min(520px,94vw);overflow-wrap:anywhere}
 #readingDialog::backdrop {background:#0006}
 #readingDialog textarea {width:100%;min-height:90px;font:inherit;background:var(--bg);color:inherit;border:1px solid var(--line);border-radius:10px;padding:10px}
@@ -1269,8 +1269,6 @@ body.window-inactive #topbar, body.window-inactive #readerBar {
 .cloud-message.bad { color:var(--danger); }
 .cloud-message.good { color:var(--accent); }
 #onlineLibraryView { padding:clamp(24px,5vw,56px) max(4vw,22px) 70px; }
-#onlineShelves { width:100%; max-width:1160px; min-width:0; margin:0 auto 16px; }
-#onlineShelves .resume-row { width:100%; min-width:0; }
 .online-heading { max-width:1160px; margin:0 auto 26px; display:flex; justify-content:space-between; align-items:flex-end; gap:20px; }
 .online-heading h1 { margin:9px 0 5px; font:750 clamp(28px,4vw,42px)/1.05 var(--font-display); letter-spacing:-.05em; }
 .online-heading p, .section-copy { color:var(--muted); font-size:13px; margin:0; }
@@ -1445,12 +1443,13 @@ body.window-inactive #topbar, body.window-inactive #readerBar {
 .ui-icon-tip:hover, .ui-icon-tip:focus-visible { color:var(--ui-icon-accent); }
 .ui-icon-tip:focus-visible { outline:2px solid var(--ui-icon-accent); outline-offset:3px; border-radius:4px; }
 .ui-icon-tip .ui-icon-svg { width:18px; height:18px; }
-.ui-heading-label { display:inline-flex; align-items:center; }
+.ui-heading-label { display:inline-flex; align-items:center; gap:7px; line-height:1; vertical-align:middle; }
 .ui-icon-only { display:inline-grid; flex:none; place-items:center; gap:0; color:var(--ui-icon-ink); border-color:var(--ui-icon-border); transition:color 150ms ease,background-color 150ms ease,border-color 150ms ease,box-shadow 150ms ease; }
 .ui-icon-only:is(:hover,:focus-visible) { color:var(--ui-icon-accent); background:var(--ui-accent-soft); border-color:var(--ui-icon-accent); box-shadow:0 0 0 2px var(--ui-accent-soft); }
 .ui-icon-only:focus-visible { outline:2px solid var(--ui-icon-accent); outline-offset:2px; }
 .nav-tab.ui-icon-only { width:36px; height:32px; padding:0; }
 #statisticsBtn.ui-icon-only, #btnBack.ui-icon-only, #btnSettingsClose.ui-icon-only, #btnTocClose.ui-icon-only, #modalCancel.ui-icon-only, #wordClear.ui-icon-only, #wordCancel.ui-icon-only, #statisticsDialog header form button.ui-icon-only { width:36px; height:36px; padding:0; }
+#statisticsBtn.ui-icon-only { display:inline-grid; place-items:center; line-height:0; }
 .upload-button.ui-icon-only { width:36px; height:36px; padding:0; background:var(--ui-icon-base); color:var(--ui-icon-ink); border:1px solid var(--ui-icon-border); }
 .quota-copy strong { display:inline-flex; align-items:center; gap:7px; }
 .ui-tooltip { position:fixed; z-index:9999; max-width:calc(100vw - 16px); padding:5px 8px; border:1px solid var(--ui-icon-accent); border-radius:7px; color:var(--ui-tooltip-ink); background:var(--ui-tooltip-bg); box-shadow:var(--shadow); font:600 11px/1.2 var(--font-ui); white-space:nowrap; pointer-events:none; opacity:0; visibility:hidden; transform:translateY(-2px); transition:opacity 150ms ease,transform 150ms ease,visibility 150ms ease; }

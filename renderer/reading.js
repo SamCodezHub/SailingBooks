@@ -1,6 +1,6 @@
 const Reading = (() => {
   const prefix = 'sb-reading-1/';
-  let account = '', online = [], transport, openOnline, timer, busy = false, pending = false;
+  let account = '', online = [], transport, timer, busy = false, pending = false;
   const linked = b => b.cloudBookId && b.readingOwner && b.readingOwner === account;
   const key = b => prefix + (b.cloudBookId && b.readingOwner && (!account || account===b.readingOwner) ? b.readingOwner + '/' + b.cloudBookId : 'local/' + b.id);
   const get = b => JSON.parse(localStorage.getItem(key(b)) || '{}');
@@ -80,8 +80,8 @@ const Reading = (() => {
     } catch { }
     finally {busy=false;if(pending){pending=false;schedule()}}
   }
-  function connect(owner,books,request,open) {
-    account=owner||''; transport=request; openOnline=open;
+  function connect(owner,books,request) {
+    account=owner||''; transport=request;
     online=books.map(x=>({cloudBookId:x.id, readingOwner:owner, title:x.title||x.file_name,type:typeOf(x.file_name),source:x}));
     for(const b of state.books){
       if(!b.cloudBookId || !online.some(x=>x.cloudBookId===b.cloudBookId))continue;
@@ -100,11 +100,6 @@ const Reading = (() => {
     for(const b of state.books) if(b.id!==currentBookId)restore(b);
     online.forEach(restore);
     if(!currentBookId)render();
-    shelves($('#onlineShelves'),online,true);
-    for(const el of document.querySelectorAll('[data-reading-id]')){
-      const b=online.find(x=>x.cloudBookId===el.dataset.readingId);
-      if(b) Icons.setButton(el,b.finished?'return':'markFinished',b.finished?'Move back to reading':'Mark Finished');
-    }
   }
   function button(host,name,fn){
     const el=document.createElement('button');el.type='button';el.className='btn ghost small';
@@ -116,21 +111,21 @@ const Reading = (() => {
     el.onclick=fn;host.append(el);return el;
   }
   const shelfOpen=new Map();
-  function shelves(host,books,cloud=false,finishedHost=null){
+  function shelves(host,books,finishedHost=null){
     for(const el of host.querySelectorAll('details[data-reading-shelf]'))shelfOpen.set(el.dataset.readingShelf,el.open);
     host.replaceChildren();
     if(finishedHost){
       for(const el of finishedHost.querySelectorAll('details[data-reading-shelf]'))shelfOpen.set(el.dataset.readingShelf,el.open);
       finishedHost.replaceChildren();
     }
-    if(!cloud && (state.currentFolderId || state.search))return;
+    if(state.currentFolderId || state.search)return;
     const sorted=books.slice().sort((a,b)=>(b.lastOpened||0)-(a.lastOpened||0));
     for(const finished of [false,true]){
       const list=finished?sorted.filter(b=>b.finished):sorted.filter(b=>b.lastOpened&&!b.finished).slice(0,5);
       if(!list.length)continue;
       const section=document.createElement('details');
       section.className='library-group';
-      section.dataset.readingShelf=finished?'finished':(cloud?'onlineContinue':'continue');
+      section.dataset.readingShelf=finished?'finished':'continue';
       const summary=document.createElement('summary');
       summary.className='section-title';
       const heading=finished?'Finished ('+list.length+')':'Continue Reading / Listening';
@@ -141,16 +136,16 @@ const Reading = (() => {
       const row=document.createElement('div');row.className='resume-row';
       for(const b of list){
         const card=document.createElement('div');card.className='resume-item';
-        const open=button(card,'',()=>cloud?openOnline(b.source):openBook(b));
+        const open=button(card,'',()=>openBook(b));
         open.className='shelf-card';
-        open.innerHTML=shelfContents(b,cloud);
+        open.innerHTML=shelfContents(b);
         const action=button(card,'',()=>finish(b));
         action.className='shelf-action';
         Icons.setButton(action,finished?'return':'tick',finished?'Move back to reading':'Mark as finished');
         row.append(card);
       }
       section.append(row);
-      if(finished&&!cloud&&finishedHost)finishedHost.append(section);else host.append(section);
+      if(finished&&finishedHost)finishedHost.append(section);else host.append(section);
     }
   }
   function notes(){

@@ -3521,7 +3521,7 @@ function bookTile(b) {
 
 function render() {
   BookStats.indexLibrary(state.books);
-  Reading.shelves($("#readingShelves"), state.books, false, $("#finishedShelves"));
+  Reading.shelves($("#readingShelves"), state.books, $("#finishedShelves"));
   // breadcrumb
   const bc = $('#breadcrumb');
   const cur = state.currentFolderId ? folderById(state.currentFolderId) : null;

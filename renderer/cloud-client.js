@@ -187,7 +187,6 @@
     setPage('online');
     try {
       await refreshOnline();
-      setMessage('#cloudUploadStatus', 'Switched account.', 'good');
     } catch (error) {
       setMessage('#cloudUploadStatus', error.message, 'bad');
     }
@@ -586,7 +585,7 @@
     $('#quotaText').textContent = quota == null ? humanBytes(used) + ' used · unlimited' : `${humanBytes(used)} of ${humanBytes(quota)} used`;
     $('#quotaBar').style.width = quota == null ? '4%' : Math.min(100, used / Math.max(1, quota) * 100) + '%';
   }
-  function renderBooks(list = books, host = $('#onlineBooks'), readOnly = false) {
+  function renderBooks(list = books, host = $('#onlineBooks')) {
     if (!host) return;
     host.replaceChildren();
     if (!list.length) { host.innerHTML = '<div class="online-empty">Your online shelf is ready for its first book.</div>'; return; }
@@ -596,28 +595,10 @@
       const extension = ext(book.file_name).toUpperCase();
       card.innerHTML = `<div class="online-book-icon">${book.book_type === 'audio' ? '♫' : book.book_type === 'pdf' ? '▤' : '▧'}</div>
         <div class="online-book-info"><strong title="${esc(book.title || book.file_name)}">${esc(book.title || book.file_name)}</strong><small>${esc(book.author || extension)} · ${humanBytes(book.size_bytes)}</small></div>
-        <div class="online-book-actions"><button type="button" data-action="download">Download</button>${readOnly ? '' : '<button type="button" data-action="delete">Remove</button>'}</div>`;
+        <div class="online-book-actions"><button type="button" data-action="download">Download</button></div>`;
       const download = card.querySelector('[data-action="download"]');
       Icons.setButton(download, 'download', 'Download');
       download.onclick = () => downloadBook(book);
-      if (!readOnly) {
-        const remove = card.querySelector('[data-action="delete"]');
-        Icons.setButton(remove, 'close', 'Remove');
-        remove.onclick = () => removeBook(book);
-      }
-      if(!readOnly && hasLocalLibrary()){
-        const actions=card.querySelector('.online-book-actions');
-        const open=document.createElement('button'),finish=document.createElement('button');
-        open.textContent=book.book_type==='audio'?'Listen':'Read';
-        open.dataset.tooltip=open.textContent;
-        open.setAttribute('aria-label',open.textContent);
-        open.onclick=()=>readOnline(book);
-        finish.dataset.readingId=book.id;
-        const isFinished=!!Reading.onlineBook(book.id)?.finished;
-        Icons.setButton(finish,isFinished?'return':'markFinished',isFinished?'Move back to reading':'Mark Finished');
-        finish.onclick=()=>Reading.finish(Reading.onlineBook(book.id));
-        actions.prepend(open,finish);
-      }
       host.appendChild(card);
     }
   }
@@ -636,7 +617,7 @@
     $('#borrowedBooksSection').classList.toggle('hidden', !borrower);
     $('#onlineBooks').closest('section').classList.toggle('hidden', borrower);
     $('.online-upload').classList.toggle('hidden', borrower);
-    if (borrower) renderBooks(group.books, $('#borrowedBooks'), true);
+    if (borrower) renderBooks(group.books, $('#borrowedBooks'));
     members.replaceChildren();
     const row = (label, role, actions = []) => {
       const item = document.createElement('div');
@@ -710,21 +691,14 @@
       if(page.length<500)return result;
     }
   }
-  async function readOnline(book) {
-    let copy=state.books.find(b=>b.cloudBookId===book.id);
-    if(!copy?.storedPath){
-      await downloadBook(book);
-      copy=state.books.find(b=>b.cloudBookId===book.id && b.storedPath);
-    }
-    if(copy){setPage('local');await openBook(copy)}
-  }
   async function refreshOnline() {
+    setMessage('#cloudUploadStatus', '');
     const identity=accountKey(session);
     const [usage, listing] = await Promise.all([api('/me'), api('/books')]);
     if(!session || accountKey(session)!==identity)return;
     account = usage;
     books = listing.books || [];
-    Reading.connect(usage.user.id,books,readingRequest,readOnline);
+    Reading.connect(usage.user.id,books,readingRequest);
     renderQuota(); renderBooks(); updateAccountButton();
     await renderGroups().catch(error => {
       // Never leave a previous account's borrower/admin rows visible when a
@@ -803,7 +777,7 @@
       try { await uploadOne(item); }
       catch (error) { setMessage('#cloudUploadStatus', error.message, 'bad'); return; }
     }
-    setMessage('#cloudUploadStatus', `${items.length} book${items.length === 1 ? '' : 's'} added to your online library.`, 'good');
+    setMessage('#cloudUploadStatus', '');
     await refreshOnline();
   }
   // Hands the file to the browser the ordinary way, for when there is no library
@@ -835,13 +809,9 @@ async function downloadBook(book) {
         return;
       }
       const saved = await window.api.saveCloudBook(book.file_name, bytes, book.id);
-      if (saved?.alreadyAdded) {
-        setMessage('#cloudUploadStatus', `“${name}” is already in your local library.`, 'good');
-        return;
-      }
+      if (saved?.alreadyAdded) return;
       if (!saved?.storedPath) throw new Error(saved?.error || 'Could not add the book to your local library.');
       window.dispatchEvent(new CustomEvent('sb-cloud-book-downloaded', { detail: saved }));
-      setMessage('#cloudUploadStatus', `“${name}” is now in your local library.`, 'good');
     } catch (error) {
       if (bytes) {
         saveFileToDisk(name, bytes);
@@ -850,11 +820,6 @@ async function downloadBook(book) {
         setMessage('#cloudUploadStatus', error.message, 'bad');
       }
     }
-  }
-  async function removeBook(book) {
-    if (!confirm(`Remove “${book.title || book.file_name}” from your online library?`)) return;
-    try { await api(`/books/${enc(book.id)}`, { method: 'DELETE' }); await refreshOnline(); }
-    catch (error) { setMessage('#cloudUploadStatus', error.message, 'bad'); }
   }
   async function registerServer(event) {
     event.preventDefault();
