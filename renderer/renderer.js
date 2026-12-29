@@ -475,7 +475,7 @@ function renderSectionBar(fid) {
     chip.title = 'Click to highlight · double-click to rename';
     chip.innerHTML = `<span class="section-dot" style="background:${escapeHtml(s.color || '#999')}"></span><span>${escapeHtml(s.name)}</span><span class="section-count">${(s.nodeIds || []).length}</span>`;
     const x = document.createElement('button');
-    x.className = 'section-x'; x.textContent = '×'; x.title = 'Ungroup (keep nodes)';
+    x.className = 'section-x'; Icons.setButton(x, 'close', 'Ungroup (keep nodes)');
     x.onclick = (e) => { e.stopPropagation(); deleteSection(fid, s.id); };
     chip.appendChild(x);
     chip.onclick = () => toggleSectionHi(fid, s.id);
@@ -933,14 +933,17 @@ function renderFlowchart() {
   pruneChart(fid);
   const nodes = folderNodes(fid);
   const edges = folderEdges(fid);
-  $('#orderTitle').textContent = 'Reading flowchart';
+  Icons.setHeading($('#orderTitle'), 'flowchart', 'Reading Flowchart', 'Reading flowchart');
   const acts = $('#orderActions');
   acts.innerHTML = '';
   const mkBtn = (label, title, fn) => {
     const btn = document.createElement('button');
     btn.className = 'btn small ghost';
-    btn.textContent = label;
-    btn.title = title;
+    if (label === 'Clear') Icons.setButton(btn, 'close', 'Clear chart');
+    else {
+      btn.textContent = label;
+      btn.title = title;
+    }
     btn.onclick = fn;
     acts.appendChild(btn);
   };
@@ -1022,8 +1025,10 @@ function renderFlowchart() {
     node.innerHTML = `
       <div class="node-label">${escapeHtml(n.label || 'Untitled')}</div>
       ${linked ? `<span class="node-book" title="Open “${escapeHtml(linked.title)}”">Open</span>` : ''}
-      <span class="flow-remove" title="Delete node">×</span>`;
-    node.querySelector('.flow-remove').onclick = (e) => { e.stopPropagation(); deleteNode(fid, n.id); };
+      <button type="button" class="flow-remove">×</button>`;
+    const removeNode = node.querySelector('.flow-remove');
+    Icons.setButton(removeNode, 'close', 'Delete node');
+    removeNode.onclick = (e) => { e.stopPropagation(); deleteNode(fid, n.id); };
     const bb = node.querySelector('.node-book');
     if (bb && linked) bb.onclick = (e) => { e.stopPropagation(); openBook(linked); };
     node.ondblclick = (e) => { e.stopPropagation(); renameNode(fid, n.id); };
@@ -2167,7 +2172,8 @@ function followWord(run, index) {
 }
 function showSpeechState() {
   const button = $('#speechToggle');
-  button.textContent = !narration ? 'Read aloud' : narration.paused ? 'Resume' : 'Pause';
+  const label = !narration ? 'Read Aloud' : narration.paused ? 'Resume Read Aloud' : 'Pause Read Aloud';
+  Icons.setButton(button, 'readAloud', label);
   button.classList.toggle('speaking', !!narration && !narration.paused);
   $('#speechStop').disabled = $('#speechBack').disabled = !narration;
 }
@@ -2688,6 +2694,32 @@ function syncCaptionReserve() {
     : 0;
   root.style.setProperty('--caption-reserve', reserve + 'px');
 }
+function configureCompactIcons() {
+  const set = (selector, name, label) => Icons.setButton($(selector), name, label);
+  set('#navLocalLibrary', 'localLibrary', 'Local Library');
+  set('#navOnlineLibrary', 'onlineLibrary', 'Online Library');
+  set('#statisticsBtn', 'statistics', 'Statistics');
+  set('#btnBack', 'return', 'Return to library');
+  set('#btnSettingsClose', 'close', 'Close settings');
+  set('#btnTocClose', 'close', 'Close chapters');
+  set('#speechToggle', 'readAloud', 'Read Aloud');
+  set('#speechBack', 'return', 'Replay previous sentence');
+  set('#modalCancel', 'close', 'Cancel');
+  set('#wordClear', 'close', 'Clear word count');
+  set('#wordCancel', 'close', 'Cancel word count');
+  set('#statisticsDialog header form button', 'close', 'Close statistics');
+  set('.upload-button', 'addBooks', 'Add Books');
+  const labels = [['#btnSettings', 'Settings'], ['#windowMinimize', 'Minimize'], ['#windowMaximize', 'Maximize'], ['#windowClose', 'Close to notification area']];
+  for (const [selector, label] of labels) {
+    const element = $(selector);
+    if (!element) continue;
+    element.dataset.tooltip = label;
+    element.setAttribute('aria-label', label);
+    element.removeAttribute('title');
+  }
+}
+configureCompactIcons();
+
 if (window.api?.platform === 'win32' && window.api.windowControl) {
   document.documentElement.dataset.windowControls = 'custom';
   $('#windowMinimize')?.addEventListener('click', () => window.api.windowControl('minimize'));
@@ -2702,7 +2734,8 @@ if (window.api?.getWindowState && window.api?.onWindowState) {
     const button = $('#windowMaximize');
     if (button) {
       button.setAttribute('aria-label', maximized ? 'Restore' : 'Maximize');
-      button.title = maximized ? 'Restore' : 'Maximize';
+      button.dataset.tooltip = maximized ? 'Restore' : 'Maximize';
+      button.removeAttribute('title');
     }
   };
   window.api.onWindowState(applyWindowState);
@@ -3516,7 +3549,7 @@ function render() {
     const folders = [...state.folders].sort((a, b) => a.name.localeCompare(b.name))
       .filter(f => !q || f.name.toLowerCase().includes(q));
     folders.forEach(f => shelf.appendChild(folderTile(f)));
-    $('#shelfTitle').textContent = searching ? 'Folders · results' : 'Folders';
+    Icons.setHeading($('#shelfTitle'), 'folders', 'Folders', searching ? 'Folders · results' : 'Folders');
     $('#shelfTitle').classList.toggle('hidden', !emptyLib && !folders.length);
     $('#shelfSection').style.display = (folders.length || emptyLib) ? '' : 'none';
     shelf.style.display = folders.length ? '' : 'none';

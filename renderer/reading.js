@@ -103,12 +103,17 @@ const Reading = (() => {
     shelves($('#onlineShelves'),online,true);
     for(const el of document.querySelectorAll('[data-reading-id]')){
       const b=online.find(x=>x.cloudBookId===el.dataset.readingId);
-      if(b) el.textContent=b.finished?'Undo finished':'Mark finished';
+      if(b) Icons.setButton(el,b.finished?'return':'markFinished',b.finished?'Move back to reading':'Mark Finished');
     }
   }
   function button(host,name,fn){
     const el=document.createElement('button');el.type='button';el.className='btn ghost small';
-    el.textContent=name;el.onclick=fn;host.append(el);return el;
+    const action=String(name||'').toLowerCase();
+    if(['close','cancel','clear','delete','remove'].includes(action)) Icons.setButton(el,'close',name);
+    else if(['mark finished','mark as finished'].includes(action)) Icons.setButton(el,'tick','Mark as finished');
+    else if(['undo finished','move back to reading'].includes(action)) Icons.setButton(el,'return','Move back to reading');
+    else el.textContent=name;
+    el.onclick=fn;host.append(el);return el;
   }
   const shelfOpen=new Map();
   function shelves(host,books,cloud=false,finishedHost=null){
@@ -128,7 +133,8 @@ const Reading = (() => {
       section.dataset.readingShelf=finished?'finished':(cloud?'onlineContinue':'continue');
       const summary=document.createElement('summary');
       summary.className='section-title';
-      summary.textContent=finished?'Finished ('+list.length+')':'Continue Reading / Listening';
+      const heading=finished?'Finished ('+list.length+')':'Continue Reading / Listening';
+      Icons.setHeading(summary,finished?'finished':'continue',finished?'Finished Books':'Continue Reading / Listening',heading);
       section.append(summary);
       section.open=shelfOpen.has(section.dataset.readingShelf)?shelfOpen.get(section.dataset.readingShelf):!finished;
       section.addEventListener('toggle',()=>shelfOpen.set(section.dataset.readingShelf,section.open));
@@ -140,10 +146,7 @@ const Reading = (() => {
         open.innerHTML=shelfContents(b,cloud);
         const action=button(card,'',()=>finish(b));
         action.className='shelf-action';
-        action.title=finished?'Undo finished':'Mark finished';
-        action.setAttribute('aria-label',action.title+' · '+b.title);
-        const icon=finished?'M9 5 4 10l5 5M4 10h10a6 6 0 0 1 0 12':'M5 12l4 4L19 6';
-        action.innerHTML='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+icon+'"/></svg>';
+        Icons.setButton(action,finished?'return':'tick',finished?'Move back to reading':'Mark as finished');
         row.append(card);
       }
       section.append(row);

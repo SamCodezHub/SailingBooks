@@ -582,7 +582,7 @@
     if (!account) return;
     const used = Number(account.usedBytes || 0);
     const quota = account.quotaBytes == null ? null : Number(account.quotaBytes);
-    $('#quotaLabel').textContent = account.isAdmin ? 'Admin storage' : 'Storage used';
+    Icons.setHeading($('#quotaLabel'), 'storage', 'Storage Used', account.isAdmin ? 'Admin storage' : 'Storage used');
     $('#quotaText').textContent = quota == null ? humanBytes(used) + ' used · unlimited' : `${humanBytes(used)} of ${humanBytes(quota)} used`;
     $('#quotaBar').style.width = quota == null ? '4%' : Math.min(100, used / Math.max(1, quota) * 100) + '%';
   }
@@ -597,15 +597,24 @@
       card.innerHTML = `<div class="online-book-icon">${book.book_type === 'audio' ? '♫' : book.book_type === 'pdf' ? '▤' : '▧'}</div>
         <div class="online-book-info"><strong title="${esc(book.title || book.file_name)}">${esc(book.title || book.file_name)}</strong><small>${esc(book.author || extension)} · ${humanBytes(book.size_bytes)}</small></div>
         <div class="online-book-actions"><button type="button" data-action="download">Download</button>${readOnly ? '' : '<button type="button" data-action="delete">Remove</button>'}</div>`;
-      card.querySelector('[data-action="download"]').onclick = () => downloadBook(book);
-      if (!readOnly) card.querySelector('[data-action="delete"]').onclick = () => removeBook(book);
+      const download = card.querySelector('[data-action="download"]');
+      Icons.setButton(download, 'download', 'Download');
+      download.onclick = () => downloadBook(book);
+      if (!readOnly) {
+        const remove = card.querySelector('[data-action="delete"]');
+        Icons.setButton(remove, 'close', 'Remove');
+        remove.onclick = () => removeBook(book);
+      }
       if(!readOnly && hasLocalLibrary()){
         const actions=card.querySelector('.online-book-actions');
         const open=document.createElement('button'),finish=document.createElement('button');
         open.textContent=book.book_type==='audio'?'Listen':'Read';
+        open.dataset.tooltip=open.textContent;
+        open.setAttribute('aria-label',open.textContent);
         open.onclick=()=>readOnline(book);
         finish.dataset.readingId=book.id;
-        finish.textContent=Reading.onlineBook(book.id)?.finished?'Undo finished':'Mark finished';
+        const isFinished=!!Reading.onlineBook(book.id)?.finished;
+        Icons.setButton(finish,isFinished?'return':'markFinished',isFinished?'Move back to reading':'Mark Finished');
         finish.onclick=()=>Reading.finish(Reading.onlineBook(book.id));
         actions.prepend(open,finish);
       }
@@ -637,7 +646,9 @@
       item.appendChild(name);
       for (const [text, action, id] of actions) {
         const button = document.createElement('button');
-        button.className = 'btn small ghost'; button.textContent = text;
+        button.className = 'btn small ghost';
+        if (text === 'Remove' || text === 'Cancel') Icons.setButton(button, 'close', text);
+        else button.textContent = text;
         button.onclick = async () => {
           try { await groupRequest(action, { id }); await refreshOnline(); }
           catch (error) { setMessage('#groupStatus', error.message, 'bad'); }
@@ -668,7 +679,9 @@
       const card = document.createElement('article');
       card.className = 'server-card';
       card.innerHTML = `<div class="server-info"><strong>${esc(server.name)}</strong><small>${esc(server.base_url)}</small></div><span class="server-state ${server.active ? 'active' : ''}">${server.active ? 'Active' : 'Offline'}</span><button class="server-remove" type="button">Remove</button>`;
-      card.querySelector('.server-remove').onclick = async () => {
+      const remove = card.querySelector('.server-remove');
+      Icons.setButton(remove, 'close', 'Remove computer');
+      remove.onclick = async () => {
         if (!confirm(`Remove “${server.name}” from your server list?`)) return;
         try {
           await api(`/servers/${enc(server.id)}`, { method: 'DELETE' });
