@@ -1,241 +1,131 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-world="0">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sailing Books — A library of your own</title>
-<meta name="description" content="Collect EPUBs, PDFs and audiobooks, read at your own pace and listen to your books with Sailing Books for Windows.">
+<title>Sailing Books — Your personal digital library</title>
+<meta name="description" content="Read EPUBs and PDFs, listen to audiobooks and organize your own library with Sailing Books for Windows and Android.">
 <link rel="icon" href="/assets/icon-header.png">
-<style>
-*{box-sizing:border-box}
-:root{--paper:#faf5e8;--ink:#142e3c;--teal:#116266;--rust:#ab4028;--rule:#bcb29b;--gold:#e3c58a;scroll-behavior:smooth;scroll-padding-top:76px}
-body{margin:0;color:var(--ink);background:var(--paper);font:18px/1.6 Georgia,'Times New Roman',serif}
-body:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:12;opacity:.065;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='170' height='170'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23000' filter='url(%23n)' d='M0 0h170v170H0z'/%3E%3C/svg%3E")}
-a,button,summary{color:inherit;cursor:pointer;text-decoration:none}
-button{font:inherit;background:none;border:0;padding:0}
-:focus-visible{outline:3px solid #cf672e;outline-offset:5px}
-.wrap{width:min(88%,1240px);margin:auto}
-.row,.brand,.btn,.actions,nav,footer .wrap{display:flex;align-items:center}
-.row,footer .wrap{justify-content:space-between}
-header{position:sticky;top:0;background:#faf5e8f5;z-index:10;border-bottom:1px solid var(--rule)}
-header .row{height:76px}
-#progress{position:absolute;bottom:-2px;height:3px;background:var(--rust);width:100%;transform:scaleX(0);transform-origin:left}
-.brand{font:bold 26px Georgia;letter-spacing:-1px;gap:10px}
-.brand svg{width:41px;height:42px}
-nav,.btn,.meta,.label,.coming,footer,.shelfNote{font:600 14px/1.45 'Segoe UI',Arial,sans-serif}
-nav{gap:clamp(16px,3vw,46px)}
-nav a:hover,footer a:hover,.textlink:hover{color:var(--rust)}
-.btn{gap:11px;background:var(--ink);color:#fffaf0;padding:17px 25px;border-radius:5px;justify-content:center;transition:transform .3s,background .3s;font-size:16px;width:fit-content}
-.btn:hover,nav .btn:hover{transform:translateY(-3px);background:var(--teal);color:white}
-nav .btn{padding:11px 20px;font-size:14px}
-.hero{display:grid;grid-template-columns:45% 55%;align-items:center;padding:clamp(44px,5.5vw,86px) 0 54px;min-height:min(720px,78vh)}
-.label{font-size:11px;letter-spacing:.21em;text-transform:uppercase;color:var(--rust);display:flex;align-items:center;gap:13px}
-.label:before{content:"";width:35px;height:1px;background:currentColor}
-h1,h2,h3,p{margin:0}
-h1,h2{font-weight:400;letter-spacing:-.055em;line-height:1.02;text-wrap:balance}
-h1{font-size:clamp(72px,7.8vw,112px);margin:24px 0}
-em{color:var(--teal)}
-.hero p,.copy p{max-width:425px;color:#40515a;font-size:clamp(18px,1.52vw,22px)}
-.actions{gap:24px;margin:32px 0 14px;flex-wrap:wrap}
-.btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7}
-.textlink{font-style:italic;border-bottom:1px solid;white-space:nowrap}
-.meta,.coming,.shelfNote{font-size:13px;color:#62655f;font-weight:400}
-.art{position:relative;mix-blend-mode:multiply;animation:arrive 1.2s ease-out}
-.art img{display:block;width:104%;height:auto;transform-origin:50% 78%}
-.art i{position:absolute;color:#a65c29;font:28px Georgia;animation:spark 4s ease-in-out infinite}
-.art i:nth-child(2){top:6%;left:15%}.art i:nth-child(3){top:14%;right:7%;animation-delay:-2s}.art i:last-child{bottom:6%;left:24%;animation-delay:-1s}
-.art{transition:translate .65s ease-out;translate:var(--drift,0px) 0}
-.gulls{position:absolute;top:4%;right:12%;width:15%;fill:none;stroke:var(--ink);stroke-width:1.7;animation:glide 13s ease-in-out infinite}
-.gulls path{transform-box:fill-box;transform-origin:center;animation:wing 2.8s ease-in-out infinite}
-.gulls path+path{animation-delay:-1s}
-@keyframes glide{50%{transform:translate(-42%,55%) rotate(-8deg)}}
-@keyframes wing{50%{transform:scaleY(.3)}}
-@keyframes float{50%{transform:translateY(-10px) rotate(.65deg)}}
-@keyframes spark{50%{transform:rotate(90deg) scale(.55);opacity:.4}}
-@keyframes arrive{from{opacity:0;transform:translateY(18px)}}
-.folio{display:flex;align-items:center;gap:20px;color:var(--rust);font-size:23px}
-.folio:before,.folio:after{content:"";flex:1;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);height:4px}
-.chapter{padding:clamp(76px,9vw,140px) 0;display:grid;grid-template-columns:1fr 1fr;gap:9%;align-items:center}
-h2{font-size:clamp(48px,5vw,76px);margin:22px 0}
-.copy .textlink{display:inline-block;margin-top:23px}
-.shelf{display:flex;gap:3px;align-items:end;justify-content:center;padding:32px 4% 0;border-bottom:10px double #735438;box-shadow:0 18px 16px -20px #543512;isolation:isolate}
-.spine{position:relative;height:var(--h);background:linear-gradient(90deg,#0004,transparent 11%,#fff2 19%,transparent 31%,#0002 91%,#0005),var(--bg);color:#ffe6ad;border-radius:5px 5px 2px 2px;flex:1;box-shadow:2px 0 4px #0002;transition:transform .45s;max-width:70px}
-.spine:before,.spine:after{content:"";position:absolute;inset:6% 0 auto;height:5px;border-block:1px solid currentColor}
-.spine:after{top:auto;bottom:6%}
-.spine span{writing-mode:vertical-rl;font:clamp(16px,1.55vw,24px) Georgia;letter-spacing:.04em}
-.spine:hover,.spine[aria-pressed=true]{transform:translateY(-26px) rotate(-2deg)}
-.spine[aria-pressed=true]:after{background:currentColor}
-.shelfNote{text-align:center;margin-top:23px;min-height:3em;color:var(--ink)}
-.dark{background:#112f3b;color:var(--paper);padding:90px 0;overflow:hidden}
-.center{text-align:center}.center .label{justify-content:center}.center .label:after{content:"";width:35px;height:1px;background:currentColor}
-.dark .label,.dark em{color:var(--gold)}
-.dark h2{margin-bottom:16px}
-.dark p{color:#c6d4cd}
-.qa{border-top:1px solid var(--rule)}
-details{border-bottom:1px solid var(--rule);padding:21px 0}
-summary{font-size:22px;line-height:1.3;list-style:none;display:flex;justify-content:space-between;gap:15px}
-summary::-webkit-details-marker{display:none}
-summary:after{content:"+";color:var(--rust);transition:transform .3s}
-details[open] summary:after{transform:rotate(45deg)}
-details p{padding-top:14px;color:#47595d;animation:arrive .4s ease}
-#downloads{padding:72px 0 90px;position:relative;overflow:hidden;background:#ede5d1}
-#downloads .btn{margin:28px auto 12px}
-.editions{display:flex;justify-content:center;gap:0 32px;flex-wrap:wrap}
-.android{background:var(--teal)}
-.android:hover{background:var(--rust)}
-#downloads .install{font-size:16px;max-width:570px;margin:24px auto 0}
-.waves{position:absolute;bottom:0;left:0;width:200%;height:56px;animation:sea 16s linear infinite}
-@keyframes sea{to{transform:translateX(-50%)}}
-footer .wrap{padding:32px 0;gap:24px;flex-wrap:wrap}
-footer .brand{font-size:21px}
-.rise{animation:arrive .8s both}
-@media(max-width:980px){.hero{grid-template-columns:48% 52%}h1{font-size:7.9vw}.actions{gap:12px}.actions .btn{padding:14px 17px;font-size:14px}nav{gap:16px}.brand{font-size:22px}.chapter{gap:5%}}
-@media(max-width:780px){header .row{height:65px}nav a:not(.btn){display:none}nav{gap:10px}.hero,.chapter{display:flex;flex-direction:column;gap:35px;align-items:stretch}.hero{padding:49px 0 24px;text-align:center}.hero .label,.actions{justify-content:center}.hero .label:before{display:none}h1{font-size:clamp(55px,13vw,82px);margin:17px 0}.hero p{margin:auto}.art{width:96%;max-width:540px;margin:auto}.art img{width:100%}.actions{margin-top:22px;gap:16px}.chapter{padding:62px 0}.shelf{max-width:510px;margin:auto}.spine{height:calc(var(--h)*.8)}.dark{padding:62px 0}.textlink{font-size:17px}footer .wrap{justify-content:center}.brand svg{width:30px}}
-@media(max-width:440px){.brand{font-size:19px;gap:5px}nav .btn{font-size:13px;padding:9px 12px}.wrap{width:90%}.spine span{font-size:14px}.hero p{font-size:17px}.actions{flex-direction:column}.label{font-size:10px}}
-.dark{padding:0}
-.dark .copy p,.dark dd{color:#d3ded7}
-.ledger,.spec,figure{margin:0}
-.ledger dt{display:flex;justify-content:space-between;align-items:center;font-size:30px;padding:22px 0 6px;border-top:1px solid #8f907b88}
-.ledger small{font:italic 16px Georgia;color:var(--gold)}
-dd{margin:0}.ledger dd{padding-bottom:24px}
-.ledger dt:last-of-type+dd{border-bottom:1px solid #8f907b88}
-.ledger.rise dt{animation:unfold .95s both}
-.ledger dt:nth-of-type(2){animation-delay:.15s}.ledger dt:nth-of-type(3){animation-delay:.3s}
-@keyframes unfold{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
-.seal{display:grid;place-items:center;position:relative;width:84%;max-width:435px;margin:auto;aspect-ratio:1;background:var(--teal);border-radius:50%;animation:shape 10s ease-in-out infinite}
-.seal:before,.seal:after{content:"";position:absolute;inset:-4%;border:1px solid var(--rust);border-radius:inherit;transform:rotate(22deg)}
-.seal:after{inset:5%;border-color:var(--gold);transform:rotate(-15deg)}
-@keyframes shape{0%,100%{border-radius:50% 50% 46% 54% / 48% 50% 50% 52%}33%{border-radius:49% 51% 12% 12% / 49% 49% 10% 10%;background:#143947}66%{border-radius:16% 80% 19% 76% / 16% 74% 18% 78%;background:#85432e}}
-.sound{display:flex;width:70%;height:36%;gap:1.8%;align-items:center;justify-content:center}
-.sound i{width:1.3%;height:var(--length);border-radius:20px;background:var(--gold);animation:waveform 2.5s calc(var(--i)*-.135s) ease-in-out infinite}
-@keyframes waveform{50%{transform:scaleY(.2);background:var(--paper)}}
-.spec{display:grid;grid-template-columns:auto 1fr;margin-top:30px;font:15px/1.6 'Segoe UI',sans-serif}
-.spec>*{padding:13px 0;border-top:1px solid var(--rule)}.spec dt{font-weight:600}.spec dd{text-align:right}
-.fan{height:clamp(255px,27vw,380px);display:grid;place-items:center;perspective:1200px}
-.fan div{grid-area:1/1;width:35%;height:83%;border:1px solid #a89364;outline:1px solid #ba9c5b99;outline-offset:-10px;box-shadow:0 8px 28px #1a1d2626;transform-origin:50% 105%;transform:rotate(calc(var(--n)*21deg));transition:transform .8s;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:22px 0}
-.fan b{font:italic clamp(34px,5vw,68px) Georgia}.fan span{font-size:clamp(13px,1.2vw,16px);align-self:flex-start;margin-left:12%}
-.fan.rise div{animation:fanout 1.3s cubic-bezier(.2,.7,.2,1)}
-@keyframes fanout{from{transform:rotate(0) rotateY(70deg)}}
-.fan:hover div{transform:rotate(calc(var(--n)*25deg))}
-figcaption{text-align:center;margin-top:54px;font-style:italic;font-size:16px}
-.tint{background:#eee4cd}
-.start{padding:clamp(70px,9vw,136px) 0}
-.steps{list-style:none;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:6%;margin:64px 0 0;counter-reset:step}
-.steps li{counter-increment:step;border-top:1px solid var(--rule);padding-top:24px}
-.steps li:before{content:counter(step,decimal-leading-zero);font:italic 48px Georgia;color:var(--rust)}
-.steps h3{font:normal 28px Georgia;margin:18px 0 12px}
-.steps p,.tint dd{color:#40515a}
-@media(max-width:780px){.steps{grid-template-columns:1fr;gap:34px;margin-top:40px}.seal{width:62%;max-width:270px}.fan{width:min(100%,430px);margin:auto;height:min(54vw,280px)}.spec{font-size:13px}.dark .chapter{padding:64px 0}.ledger dt{font-size:26px}}
-@media(min-width:781px) and (max-width:980px){.fan{height:24vw}}
-.art img{animation:float 8s ease-in-out infinite,openCover 1.35s cubic-bezier(.16,.75,.24,1) both}
-@keyframes openCover{from{clip-path:ellipse(6% 48% at 50% 50%)}to{clip-path:ellipse(85% 85% at 50% 50%)}}
-.shelf.rise .spine{animation:bind .9s backwards}
-@keyframes bind{from{clip-path:inset(100% 0 0);translate:0 18px}to{clip-path:inset(0);translate:0 0}}
-
-@media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}*,*:before,*:after{animation:none!important;transition:none!important}.rise{animation:fadeIn .35s ease-out!important}}
-@keyframes fadeIn{from{opacity:.65}}
-</style>
+<meta name="theme-color" content="#051426">
+<link rel="preload" as="font" href="/world/cormorant-garamond-latin-600-normal.woff2" type="font/woff2" crossorigin>
+<link rel="preload" as="font" href="/world/cormorant-garamond-latin-500-italic.woff2" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/world/style.css">
+<link rel="stylesheet" href="/world/explore.css">
+<script type="importmap">{"imports":{"three":"/world/three.module.min.js"}}</script>
+<script type="module" src="/world/main.js"></script>
 </head>
 <body id="top">
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-<symbol id="ship" viewBox="0 0 44 44"><path fill="currentColor" d="M21 2v29H4Q16 17 21 2M24 9q2 13 16 22H24zm-22 24h40l-7 6H10z"/><path fill="#b44b30" d="M24 2v5l13-2z"/></symbol>
-<symbol id="get" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></symbol>
-</defs></svg>
-<header><div class="wrap row">
-<a class="brand" href="#top"><svg aria-hidden="true"><use href="#ship"/></svg>Sailing Books</a>
-<nav aria-label="Main"><a href="#library">Library</a><a href="#formats">Formats</a><a href="#questions">FAQ</a><a href="/signup">Create account</a><a class="btn" href="#downloads">Download</a></nav>
+<svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="ship" viewBox="0 0 56 48">
+<path fill="currentColor" d="M27 1v30H8C16 24 23 11 27 1Zm4 7 14 21-14 2z"/>
+<path d="M2 31c10 0 19 3 26 8 7-5 16-8 26-8l-3 7c-9 0-17 2-23 7-6-5-14-7-23-7z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.8" fill="none"/>
+<path fill="currentColor" d="M43 2q.5 6 5 6-4.5 1-5 6-.5-5-5-6 4.5 0 5-6"/>
+</symbol>
+<symbol id="win" viewBox="0 0 24 24"><path fill="currentColor" d="M2 4.6 10 3.5v8H2zm9.2-1.3L22 1.8v9.7H11.2zM2 12.6h8v8l-8-1zm9.2 0H22v9.7l-10.8-1.5z"/></symbol>
+<symbol id="droid" viewBox="0 0 24 24"><path stroke="currentColor" stroke-width="1.4" stroke-linecap="round" d="m5 4 3 5m11-5-3 5"/><path fill="currentColor" fill-rule="evenodd" d="M.6 18C1 3.9 23 3.9 23.4 18H.6ZM6 13a1.15 1.15 0 1 0 2.3 0 1.15 1.15 0 1 0-2.3 0m9.7 0a1.15 1.15 0 1 0 2.3 0 1.15 1.15 0 1 0-2.3 0"/></symbol>
+<symbol id="right" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+<symbol id="star" viewBox="0 0 32 32"><path fill="currentColor" d="m16 0 2.3 12.2L26 6l-6.2 7.7L32 16l-12.2 2.3L26 26l-7.7-6.2L16 32l-2.3-12.2L6 26l6.2-7.7L0 16l12.2-2.3L6 6l7.7 6.2Z"/></symbol></defs></svg>
+<div class="stage" aria-hidden="true"><canvas id="world"></canvas></div>
+<header><div class="wrap bar">
+  <a class="brand" href="#top"><svg aria-hidden="true"><use href="#ship"/></svg>Sailing Books</a>
+  <nav aria-label="Main" id="nav"><a href="#library">Library</a><a href="#formats">Formats</a><a href="#narration">Read aloud</a><a href="#questions">FAQ</a><a href="#downloads">Downloads</a></nav>
+  <a class="account" href="/signup">Create account <svg><use href="#right"/></svg></a>
+  <button class="menu" aria-expanded="false" aria-label="Toggle menu" aria-controls="nav"><span></span><span></span></button>
 </div><div id="progress"></div></header>
 <main>
-<section class="wrap hero">
-<div><div class="label">Sailing Books &nbsp; / &nbsp; Reader’s edition</div>
-<h1>A library of<br><em>your own.</em></h1>
-<p>Bring your EPUBs, PDFs and audiobooks together. Turn the pages yourself or settle in and let a voice read to you.</p>
-<div class="actions"><a class="btn" href="__EXE_URL__"><svg aria-hidden="true"><use href="#get"/></svg>Download for Windows</a><!-- apk --><a class="btn android" href="__APK_URL__" download><svg aria-hidden="true"><use href="#get"/></svg>Android APK</a><!-- /apk --></div>
-<div class="meta">Free download · <a href="#start">Getting started ↓</a></div></div>
-<div class="art"><img src="/assets/voyage.png" width="1402" height="1122" alt="A sailing ship and curling waves rise from the pages of an open book beneath a copper sun." fetchpriority="high"><i aria-hidden="true">✧</i><i aria-hidden="true">✦</i><svg class="gulls" viewBox="0 0 100 40" aria-hidden="true"><path d="M4 24q10 -3 17 4q5 -10 18 -12"/><path d="M52 10q8 -2 14 4q4 -7 15 -9"/></svg><i aria-hidden="true">✧</i></div>
+<section class="hero wrap" data-scene="0" aria-labelledby="title">
+<div class="copy">
+  <div class="eyebrow"><svg><use href="#star"/></svg>Your personal library</div>
+  <h1 id="title">Sailing<br><em>Books</em></h1>
+  <p>Read EPUBs and PDFs, listen to audiobooks, and keep your entire collection in one place.</p>
+  <div class="actions">
+    <a class="btn" href="__EXE_URL__"><svg><use href="#win"/></svg>Download for Windows</a>
+    <!-- apk --><a class="btn android" href="__APK_URL__" download><svg><use href="#droid"/></svg>Android APK</a><!-- /apk -->
+  </div>
+</div>
+<div class="orbit" role="group" tabindex="0" aria-label="Explore the book in 3D. Drag or use the arrow keys to rotate. Double-click to reset."></div>
+<div class="base">
+  <a class="scroll" href="#library"><span></span>Scroll to explore</a>
+  <button class="enter" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg>Explore in 3D</button>
+  <div class="controls">
+    <div aria-live="polite" aria-atomic="true"><small>World <b class="world-number">01</b> / 03</small><span class="world-name">The Citadel</span></div>
+    <button data-turn="-1" aria-label="Previous world"><svg><use href="#right"/></svg></button>
+    <button data-turn="1" aria-label="Next world"><svg><use href="#right"/></svg></button>
+  </div>
+</div>
 </section>
-<div class="wrap folio" aria-hidden="true">❦</div>
-<section id="library" class="wrap chapter">
-<div class="copy"><div class="label">Chapter I &nbsp; / &nbsp; The library</div><h2>Make room for <em>one more.</em></h2>
-<p>Open an EPUB with Sailing Books on Windows. A copy lands in Unsorted, ready to file beside your other books. Create a folder for a particular author, a course or a rainy weekend.</p>
-<a class="textlink" href="/signup">Create an account ↗</a></div>
-<div><div class="shelf" role="group" aria-label="Explore the library features">
-<button class="spine" style="--h:250px;--bg:#184a52" aria-pressed="true"><span>EPUB</span></button>
-<button class="spine" style="--h:302px;--bg:#933b28" aria-pressed="false"><span>Folders</span></button>
-<button class="spine" style="--h:276px;--bg:#183348" aria-pressed="false"><span>Audiobooks</span></button>
-<button class="spine" style="--h:240px;--bg:#775128" aria-pressed="false"><span>PDF</span></button>
-<button class="spine" style="--h:289px;--bg:#325b4e" aria-pressed="false"><span>Search</span></button>
-<button class="spine" style="--h:253px;--bg:#9f482c" aria-pressed="false"><span>Themes</span></button>
-<button class="spine" style="--h:280px;--bg:#243c57" aria-pressed="false"><span>Read aloud</span></button>
-</div><p class="shelfNote" aria-live="polite">Choose a spine to explore. EPUBs open in scrolling or paged view.</p></div>
-</section>
-<section id="formats" class="dark">
-<div class="wrap chapter">
-<div class="copy"><div class="label">Chapter II &nbsp; / &nbsp; File guide</div><h2>Ten formats.<br><em>One shelf.</em></h2>
-<p>Drag files into Sailing Books on Windows. Each format has its own set of reading or listening controls.</p></div>
-<dl class="ledger">
-<dt>EPUB <small>01</small></dt><dd>Switch between pages and scrolling. Jump to a chapter from the contents list.</dd>
-<dt>PDF <small>02</small></dt><dd>Keep the original layout. Zoom in, fit a page to the window or jump to a page number.</dd>
-<dt>Audio <small>03 — 10</small></dt><dd>MP3, M4A, M4B, WAV, OGG, OPUS, FLAC and AAC. Jump between chapters when the file includes them.</dd>
-</dl></div></section>
-<section class="wrap chapter" id="narration">
-<div class="seal" aria-hidden="true"><div class="sound"><i style="--i:0;--length:13%"></i><i style="--i:1;--length:21%"></i><i style="--i:2;--length:25%"></i><i style="--i:3;--length:21%"></i><i style="--i:4;--length:17%"></i><i style="--i:5;--length:34%"></i><i style="--i:6;--length:53%"></i><i style="--i:7;--length:68%"></i><i style="--i:8;--length:74%"></i><i style="--i:9;--length:68%"></i><i style="--i:10;--length:49%"></i><i style="--i:11;--length:20%"></i><i style="--i:12;--length:38%"></i><i style="--i:13;--length:68%"></i><i style="--i:14;--length:88%"></i><i style="--i:15;--length:95%"></i><i style="--i:16;--length:86%"></i><i style="--i:17;--length:65%"></i><i style="--i:18;--length:35%"></i><i style="--i:19;--length:22%"></i><i style="--i:20;--length:48%"></i><i style="--i:21;--length:64%"></i><i style="--i:22;--length:68%"></i><i style="--i:23;--length:61%"></i><i style="--i:24;--length:47%"></i><i style="--i:25;--length:29%"></i><i style="--i:26;--length:15%"></i><i style="--i:27;--length:19%"></i><i style="--i:28;--length:19%"></i></div></div>
-<div class="copy"><div class="label">Chapter III &nbsp; / &nbsp; Narration</div>
-<h2>From the page <em>to your ears.</em></h2>
-<p>Choose Kokoro · Heart or Kokoro · Michael to hear your EPUB offline in US English. Both voices read connected phrases and follow the punctuation, with a longer pause between paragraphs. Read aloud starts on the visible page, highlights each word and turns pages as you listen.</p>
-<dl class="spec"><dt>Reading speeds</dt><dd>0.75×, 1×, 1.25×, 1.5×, 2×</dd><dt>Sleep timer</dt><dd>10, 20, 30 or 60 minutes</dd><dt>Rewind</dt><dd>Previous sentence</dd></dl></div>
-</section>
-<div class="wrap folio" aria-hidden="true">❦</div>
-<section class="wrap chapter" id="appearance">
-<div class="copy"><div class="label">Chapter IV &nbsp; / &nbsp; Appearance</div>
-<h2>Choose the <em>paper and ink.</em></h2>
-<p>Pick a colour theme in Settings, then choose a background independently. Keep the same colours as you switch from plain paper to ruled lines. In an EPUB, you can also change the typeface, size and line spacing.</p></div>
-<figure><div class="fan" aria-hidden="true"><div style="--n:-2;background:#f6efe1;color:#3b3226"><span>Paper</span><b>Aa</b></div><div style="--n:-1;background:#fdf6e3;color:#26221a"><span>Solar</span><b>Aa</b></div><div style="--n:0;background:#07222b;color:#e6f4f6"><span>Ocean</span><b>Aa</b></div><div style="--n:1;background:#191526;color:#ece8f6"><span>Dusk</span><b>Aa</b></div><div style="--n:2;background:#101a13;color:#e9f0e8"><span>Forest</span><b>Aa</b></div></div><figcaption>Paper, Solar, Ocean, Dusk and Forest themes</figcaption></figure>
-</section>
-<section id="accounts" class="tint"><div class="wrap chapter">
-<div class="copy"><div class="label">Chapter V &nbsp; / &nbsp; Storage</div><h2>Where your <em>books live.</em></h2>
-<p>Start with the files on your computer. When you want a book on another device, choose it for upload to your Online Library.</p>
-<a class="textlink" href="/signup">Create a free account ↗</a></div>
-<dl class="ledger">
-<dt>Local Library</dt><dd>Imported copies stay on your computer. You can open them offline without an account.</dd>
-<dt>Online Library</dt><dd>Sign in to access the books you upload. Download a local copy to keep it available offline.</dd>
-<dt>Library accounts</dt><dd>Library administrators can add existing users as borrowers by username.</dd>
-</dl></div></section>
-<section class="wrap start" id="start"><div class="center"><div class="label">Chapter VI &nbsp; / &nbsp; Getting started</div><h2>From download to <em>chapter one.</em></h2></div>
-<ol class="steps"><li><h3>Install on Windows</h3><p>Download the installer and open it. If you’re updating, quit Sailing Books from the system tray first.</p></li>
-<li><h3>Bring a book</h3><p>Drag a file onto your library, or right-click an EPUB in File Explorer and choose Open with → Sailing Books.</p></li>
-<li><h3>Find your place</h3><p>Open your book from Unsorted. Select Chapters to jump ahead in an EPUB, or choose Read aloud to listen from the page you’re on.</p></li></ol>
-</section>
-<div class="wrap folio" aria-hidden="true">❦</div>
-<section id="questions" class="wrap chapter"><div class="copy"><div class="label">Chapter VII &nbsp; / &nbsp; Field notes</div><h2>Before you <em>set sail.</em></h2><p>A few things to know about bringing your own books aboard.</p></div>
-<div class="qa">
-<details open><summary>Do I need an account?</summary><p>You can use the local Windows library without signing in. <a class="textlink" href="/signup">Create an account</a> to use the Online Library.</p></details>
-<details><summary>Where do my books go?</summary><p>The desktop app keeps local copies on your computer. Choose which books you upload to your private Online Library.</p></details>
-<details><summary>How do I listen to an EPUB?</summary><p>Open the page you want, pick a voice and select Read aloud. Kokoro prepares a few sentences before it starts, then keeps reading ahead for smoother playback. Slower computers may need extra time to buffer. For a quicker start or another language, choose an installed Windows voice. You can change the speed or set a sleep timer with either option.</p></details>
-<details><summary>Can I jump to a chapter in an audiobook?</summary><p>Yes. Open the Chapters drawer while an audiobook is playing to see its chapter names and jump to any chapter. Sailing Books reads chapter tracks embedded in M4B files.</p></details>
-<details><summary>Can I change the page design?</summary><p>Choose a theme, adjust the font and line spacing, or switch between scrolling and turning pages. Clean mode hides the controls while you read.</p></details>
-<details><summary>Does it come with books?</summary><p>You supply your own books. Drag EPUBs, PDFs or audio files into the desktop app to start your collection.</p></details>
+<section class="wrap chapter" id="library" data-scene="1" data-side="left">
+<div class="copy">
+  <div class="eyebrow">Chapter I &nbsp; / &nbsp; The library</div>
+  <h2>Room for <em>one more.</em></h2>
+  <p>Drag a book into Sailing Books on Windows. File it by series, author or course, or leave it in Unsorted. Continue Reading keeps your recent books close at hand.</p>
+  <div class="tabs" role="group" aria-label="Explore your library">
+    <button aria-pressed="true">Organize</button><button aria-pressed="false">Resume</button><button aria-pressed="false">Statistics</button>
+  </div>
+  <p class="feature" aria-live="polite">Search by title or author, drag books into folders, and map out a series with a reading flowchart.</p>
+  <a class="next" href="#formats">Explore formats <svg><use href="#right"/></svg></a>
 </div></section>
-<section class="center" id="downloads"><div class="wrap"><div class="label">Epilogue &nbsp; / &nbsp; Downloads</div><h2>Open your <em>first book.</em></h2>
-<div class="editions"><div><a class="btn" href="__EXE_URL__"><svg aria-hidden="true"><use href="#get"/></svg>Download for Windows</a>
-<div class="meta">Windows · Version __WINDOWS_VERSION__ · Free</div></div>
-<!-- apk --><div><a class="btn android" id="androidDownload" href="__APK_URL__" download><svg aria-hidden="true"><use href="#get"/></svg>Download Android APK</a>
-<div class="meta">Android 7.0+ · Version __VERSION__ · __APK_SIZE__</div></div><!-- /apk --></div>
-<!-- apk --><p class="install">On Android, open the downloaded APK and tap Install. This edition installs separately from older builds. Sign in to access your Online Library. Offline Kokoro voices are available on Windows.</p><!-- /apk --></div>
-<svg class="waves" viewBox="0 0 1600 60" preserveAspectRatio="none" aria-hidden="true"><defs><pattern id="sea" width="160" height="60" patternUnits="userSpaceOnUse"><path d="M0 20Q40 -8 80 20T160 20V60H0" fill="#719d98"/><path d="M0 26Q40 54 80 26T160 26V60H0" fill="#376c70"/><path d="M0 42Q40 17 80 42T160 42V60H0" fill="#163c49"/></pattern></defs><rect width="1600" height="60" fill="url(#sea)"/></svg>
-</section></main>
-<footer><div class="wrap"><a class="brand" href="#top"><svg aria-hidden="true"><use href="#ship"/></svg>Sailing Books</a><a href="/signup">Create account</a><a href="#top">Back to the cover ↑</a></div></footer>
-<script>
-const q=s=>document.querySelector(s), root=document.documentElement;
-q('.hero').onpointermove=e=>{if(e.pointerType==='mouse'&&!matchMedia('(prefers-reduced-motion: reduce)').matches)q('.art').style.setProperty('--drift',((e.clientX/innerWidth-.5)*20)+'px')};
-q('.hero').onpointerleave=()=>q('.art').style.removeProperty('--drift');
-function progress(){q('#progress').style.transform='scaleX('+scrollY/Math.max(1,root.scrollHeight-innerHeight)+')'}
-addEventListener('scroll',progress,{passive:true});progress();
-const observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('rise');observer.unobserve(e.target)}}),{threshold:.12});
-document.querySelectorAll('.copy,.shelf,.qa,.ledger,.fan,.steps li,#downloads .wrap').forEach(el=>observer.observe(el));
-const notes=['EPUBs open in scrolling or paged view.','Group books by series, subject or reading order.','Pick up at your last listening position and change the speed.','Zoom in on a diagram or fit the page to your window.','Find a book by its title, author or file name.','Choose your colours, font and page background.','Follow the highlighted words while the reader turns the pages.'];
-const spines=document.querySelectorAll('.spine');
-spines.forEach((button,i)=>button.style.animationDelay=(i*75)+"ms");
-spines.forEach((button,i)=>button.onclick=()=>{spines.forEach(b=>b.setAttribute('aria-pressed',b===button));q('.shelfNote').textContent=notes[i]});
-</script>
-</body></html>
+<section class="wrap chapter" id="formats" data-scene="2">
+<div class="copy">
+  <div class="eyebrow">Chapter II &nbsp; / &nbsp; Formats</div>
+  <h2>Ten formats.<br><em>One shelf.</em></h2>
+  <dl>
+  <dt>EPUB</dt><dd>Turn the pages or scroll. Adjust the typeface and spacing, or jump to a chapter.</dd>
+  <dt>PDF</dt><dd>Keep the original layout, zoom in or jump straight to a page.</dd>
+  <dt>Audio</dt><dd>MP3, M4A, M4B, WAV, OGG, OPUS, FLAC and AAC. Skip between chapters when the file includes them.</dd>
+  </dl>
+  <a class="next" href="#narration">Discover read aloud <svg><use href="#right"/></svg></a>
+</div></section>
+<section class="wrap chapter" id="narration" data-scene="0" data-side="left">
+<div class="copy">
+  <div class="eyebrow">Chapter III &nbsp; / &nbsp; Read aloud</div>
+  <h2>A voice for<br><em>every page.</em></h2>
+  <p>Start on the page you have open. Sailing Books highlights each word and turns the pages as you listen. On Windows, Kokoro’s Heart and Michael voices read English EPUBs offline.</p>
+  <dl><dt>Speed</dt><dd>0.75×, 1×, 1.25×, 1.5× or 2×</dd><dt>Sleep timer</dt><dd>10, 20, 30 or 60 minutes</dd><dt>Rewind</dt><dd>Go back one sentence</dd></dl>
+</div></section>
+<section class="wrap chapter" id="accounts" data-scene="1">
+<div class="copy">
+  <div class="eyebrow">Chapter IV &nbsp; / &nbsp; Storage</div>
+  <h2>Take your<br><em>library along.</em></h2>
+  <p>Keep your collection on your computer or upload selected books to your Online Library. Sign in on a second device to pick up where you left off.</p>
+  <p>Managing a shared collection? A library account lets you add borrowers by username.</p>
+  <a class="btn" href="/signup">Create a free account <svg><use href="#right"/></svg></a>
+</div></section>
+<section class="wrap chapter" id="questions" data-scene="2" data-side="left">
+<div class="copy">
+  <div class="eyebrow">Chapter V &nbsp; / &nbsp; FAQ</div>
+  <h2>Before you <em>set sail.</em></h2>
+  <details id="start"><summary>How do I add my first book?</summary><p>On Windows, drag an EPUB, PDF or audiobook into your library. You can also right-click an EPUB in File Explorer and open it with Sailing Books. A copy appears in Unsorted.</p></details>
+  <details><summary>Do I need an account?</summary><p>You can use the local Windows library without signing in. <a href="/signup">Create an account</a> for the Online Library.</p></details>
+  <details><summary>Does the app come with books?</summary><p>You supply your own books. Sailing Books helps you organize, read and listen to the files you bring.</p></details>
+  <details><summary>Can I change the page design?</summary><p>Choose your colour theme and page background separately in Settings. Try Paper, Ocean, Dusk or Forest, then choose plain or ruled pages.</p></details>
+  <details><summary>How do I listen to an EPUB?</summary><p>Select a voice and press Read aloud. Kokoro prepares your first sentences before playback. You can also use a Windows system voice for another language.</p></details>
+  <details><summary>Do audiobooks support chapters?</summary><p>Yes. For M4B files with chapter tracks, open Chapters while listening and select a chapter to jump to it.</p></details>
+</div></section>
+<section class="wrap chapter" id="downloads" data-scene="0">
+<div class="copy">
+  <div class="eyebrow">Epilogue &nbsp; / &nbsp; Free downloads</div>
+  <h2>Open your<br><em>first book.</em></h2>
+  <div class="editions">
+    <div><a class="btn" href="__EXE_URL__"><svg><use href="#win"/></svg>Download for Windows</a><small>Windows · Version __WINDOWS_VERSION__</small></div>
+    <!-- apk --><div><a class="btn android" href="__APK_URL__" download id="androidDownload"><svg><use href="#droid"/></svg>Android APK</a><small>Android 7.0+ · Version __VERSION__ · __APK_SIZE__</small></div><!-- /apk -->
+  </div>
+  <p class="install">Updating on Windows? Quit Sailing Books from the system tray before installing.</p>
+  <!-- apk --><p class="install">On Android, open the APK and tap Install. Sign in to access your Online Library.</p><!-- /apk -->
+</div>
+<footer><a href="/signup">Create account</a><a href="#top">Back to the cover ↑</a></footer>
+</section>
+</main>
+<dialog id="explorer" aria-label="Explore the book worlds">
+  <div class="orbit" tabindex="0" role="group" aria-label="Drag or use arrow keys to rotate. Scroll, pinch or press plus or minus to zoom. Home resets the view."></div>
+  <form method="dialog"><button class="exit" aria-label="Exit 3D view" autofocus>Close <svg viewBox="0 0 24 24"><path d="M5 5 19 19M5 19 19 5" stroke="currentColor" stroke-width="1.6"/></svg></button></form>
+  <div class="camera">
+    <button data-zoom="-1" aria-label="Zoom out">−</button>
+    <button data-zoom="0" aria-label="Reset view">Reset view</button>
+    <button data-zoom="1" aria-label="Zoom in">+</button>
+  </div>
+  <span class="hint">Drag to rotate &nbsp; · &nbsp; Scroll or pinch to zoom</span>
+</dialog>
+<script src="/world/page.js"></script>
+</body>
+</html>

@@ -86,7 +86,22 @@ fs.copyFileSync(path.join(__dirname, 'signup.html'), path.join(SITE, 'signup.htm
 fs.writeFileSync(path.join(SITE, 'vercel.json'), JSON.stringify({ cleanUrls: true }, null, 2));
 fs.mkdirSync(path.join(SITE, 'assets'), { recursive: true });
 fs.copyFileSync(path.join(ROOT, 'assets', 'icon-header.png'), path.join(SITE, 'assets', 'icon-header.png'));
-fs.copyFileSync(path.join(ROOT, 'assets', 'voyage.png'), path.join(SITE, 'assets', 'voyage.png'));
+// Only the public site needs the 3D scene, its fonts and its fallback stills.
+const world = path.join(SITE, 'world');
+fs.cpSync(path.join(__dirname, 'world'), world, { recursive:true });
+function publishAsset(source, name = path.basename(source)) {
+  fs.copyFileSync(path.join(ROOT, 'node_modules', source), path.join(world, name));
+}
+for (const file of ['three.module.min.js','three.core.min.js']) publishAsset('three/build/' + file);
+publishAsset('three/examples/jsm/objects/Reflector.js');
+publishAsset('three/LICENSE', 'three-LICENSE.txt');
+for (const [family, styles] of Object.entries({
+  'cormorant-garamond':['600-normal','500-italic'], manrope:['500-normal','600-normal']
+})) {
+  const dir = '@fontsource/' + family;
+  publishAsset(dir + '/LICENSE', family + '-LICENSE.txt');
+  for (const style of styles) publishAsset(dir + '/files/' + family + '-latin-' + style + '.woff2');
+}
 
 // Downloads. The phone app is small enough to serve from here. The Windows
 // installer is over Vercel's 100 MB limit, so its address is set in
@@ -104,7 +119,6 @@ const apkCandidates = [
   path.join(ROOT, 'release', version, apkName)
 ];
 const apkSrc = apkCandidates.find(f => fs.existsSync(f)) || null;
-const exeSrc = path.join(ROOT, 'release', version, `Sailing-Books-Setup-${version}.exe`);
 
 let apkUrl = downloads.apk || '';
 let apkSize = mb(apkSrc);
@@ -115,14 +129,6 @@ if (apkSrc) {
   if (!apkUrl) apkUrl = `/downloads/${path.basename(apkSrc)}`;
 }
 const exeUrl = downloads.exe || '';
-const exeSize = mb(exeSrc);
-
-const note = apkUrl
-  ? (exeUrl
-      ? 'Both are free. The phone app signs in to your own shelf; the installer runs on your computer.'
-      : 'The phone app is ready to install. The Windows installer is being published — check back shortly.')
-  : 'Build the phone app with `npm run apk` to put a download here.';
-
 let landing = read(path.join(__dirname, 'landing.html'));
 const escapeAttribute = value => String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 const put = (token, value) => { landing = landing.split(token).join(value); };
@@ -134,9 +140,8 @@ put('__EXE_URL__', escapeAttribute(exeUrl || '#downloads'));
 put('__APK_URL__', escapeAttribute(apkUrl || '#downloads'));
 put('__APK_SIZE__', escapeAttribute(apkSize || 'Free'));
 if (!exeUrl) {
-  landing = landing.replace(/<a class="button primary" href="#downloads"><svg[^]*?Download for Windows<\/a>/,
-    '<a class="button secondary" href="#downloads">View download options</a>');
-  landing = landing.replace('Download installer</a>', 'Windows coming soon</a>');
+  landing = landing.replace(/<a class="btn" href="#downloads"><svg><use href="#win".*?<\/a>/g,
+    '<span class="btn">Windows coming soon</span>');
 }
 if (!apkUrl) landing = landing.replace(/<!-- apk -->[\s\S]*?<!-- \/apk -->/g, '');
 fs.writeFileSync(path.join(SITE, 'index.html'), landing);

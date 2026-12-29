@@ -26,9 +26,12 @@
     "apk:install": "adb install -r android/app/build/outputs/apk/release/app-release.apk"
   },
   "dependencies": {
+    "@fontsource/cormorant-garamond": "5.3.1",
+    "@fontsource/manrope": "5.3.2",
     "jszip": "^3.10.1",
     "music-metadata": "^11.16.1",
-    "pdfjs-dist": "^3.4.120"
+    "pdfjs-dist": "^3.4.120",
+    "three": "0.180.0"
   },
   "devDependencies": {
     "@capacitor/android": "^8.5.2",
@@ -51,6 +54,10 @@
       "renderer/**/*",
       "assets/**/*",
       "web/**/*",
+      "!web/site/**",
+      "!web/world/**",
+      "!node_modules/three/**",
+      "!node_modules/@fontsource/**",
       "server/**/*",
       "package.json",
       "node_modules/jszip/dist/jszip.min.js",

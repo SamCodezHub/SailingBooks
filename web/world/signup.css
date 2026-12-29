@@ -1,0 +1,46 @@
+.signup header{position:absolute}
+.signup main{min-height:100svh;display:grid;grid-template-columns:53% 42%;justify-content:space-between;align-items:center;padding:calc(10.7vh + 44px) 0 46px}
+.signup section{display:block;min-height:0;padding:0;width:min(100%,480px);margin:auto}
+.signup h1{font-size:clamp(46px,4.65vw,84px);line-height:1;margin:0 0 16px;letter-spacing:-.045em}
+.signup p{font-size:15px;color:#dde4ee}
+.signup aside{align-self:stretch;position:relative;display:flex;align-items:end;justify-content:center;padding:0 25px;text-align:center}
+.signup .orbit{inset:0 0 15%}
+.signup aside strong{display:block;color:var(--gold);font:600 28px var(--serif);margin-bottom:6px}
+.signup aside p{max-width:420px;text-shadow:0 2px 8px #001}
+.signup form{margin-top:30px;font-size:15px}
+fieldset{padding:0;margin:0;border:none}
+legend{padding:0}
+.types{display:flex;position:relative;isolation:isolate;border-radius:9px;border:1px solid var(--line);background:#081828c9;margin-top:9px;padding:4px}
+.types:before{position:absolute;content:'';inset:4px 50% 4px 4px;background:var(--gold);border-radius:6px;z-index:-1;transition:transform .45s cubic-bezier(.2,.85,.3,1)}
+.types:has([value=library]:checked):before{transform:translateX(100%)}
+.option{width:50%;position:relative;cursor:pointer;padding:9px;text-align:center;transition:color .25s;font-weight:600}
+.option input{position:absolute;inset:0;opacity:0;margin:0;width:100%;cursor:pointer}
+.option:has(:checked){color:var(--night)}
+.option:focus-within{outline:2px solid white;border-radius:6px}
+.field{display:block;margin-top:18px}
+.field input{display:block;width:100%;margin:7px 0 4px;border-radius:8px;border:1px solid #f2f8ff59;color:inherit;padding:10px 12px;background:#061427d9;font-size:16px}
+.field input:focus{border-color:var(--gold);outline:1px solid var(--gold);outline-offset:0}
+.field small,.password-help{color:#c2cddd;font-size:13px}
+.password-wrap{position:relative}
+#password{padding-right:70px}
+#togglePassword{color:var(--gold);position:absolute;right:13px;top:50%;transform:translateY(-50%);font-size:14px}
+#signup .btn{margin-top:24px;width:100%}
+#signup .btn:disabled{opacity:.55;cursor:wait}
+#status{margin-top:9px;color:var(--gold);min-height:24px}
+@media(max-aspect-ratio:11/10),(max-width:800px){
+ .signup main{display:flex;flex-direction:column;gap:26px;min-height:0;padding:106px 0 30px}
+ .signup aside{order:1;padding:0 15px}
+ .signup aside strong{font-size:24px}
+ .signup .stage{background:#021123 url(night.webp) center/cover}
+ .signup .stage:before,.signup .orbit{display:none}
+ .signup .stage:after{background:#031123c9}
+ .signup section{order:0}
+}
+@media(max-height:790px) and (min-aspect-ratio:11/10){
+ .signup main{padding-top:98px;padding-bottom:15px}
+ .signup header .bar{height:70px}
+ .signup form,.field{margin-top:12px}
+ .signup h1{font-size:49px}
+ .signup aside p{font-size:13px;max-width:360px}
+ .signup aside strong{font-size:21px}
+}
