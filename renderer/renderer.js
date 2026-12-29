@@ -158,9 +158,14 @@ function dirOf(p) { const i = String(p).lastIndexOf('/'); return i === -1 ? '' :
 function escapeHtml(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
 /* ---------- modal ---------- */
-function openModal({ title, value = '', showColors = false, selectedColor = PALETTE[0] }) {
+function openModal({ title, value = '', showColors = false, selectedColor = PALETTE[0], description = null, descriptionOnly = false }) {
   $('#modalTitle').textContent = title;
   $('#modalInput').value = value;
+  $('#modalInput').classList.toggle('hidden', descriptionOnly);
+  const descriptionInput = $('#modalDescription');
+  descriptionInput.classList.toggle('hidden', description === null);
+  descriptionInput.value = description === null ? '' : description;
+  descriptionInput.placeholder = descriptionOnly ? 'Add a description for this folder…' : 'Folder description (optional)';
   const row = $('#colorRow');
   row.classList.toggle('hidden', !showColors);
   row.innerHTML = '';
@@ -182,7 +187,10 @@ function openModal({ title, value = '', showColors = false, selectedColor = PALE
     row.appendChild(custom);
   }
   $('#modalOverlay').classList.remove('hidden');
-  setTimeout(() => { $('#modalInput').focus(); $('#modalInput').select(); }, 30);
+  setTimeout(() => {
+    const input = descriptionOnly ? descriptionInput : $('#modalInput');
+    input.focus(); input.select?.();
+  }, 30);
   return new Promise((resolve) => { modalCb = resolve; });
 }
 function closeModal(result) {
@@ -195,13 +203,13 @@ $('#modalOk').onclick = () => {
   const custom = $('#colorRow').querySelector('input[type="color"]');
   let color = sel ? sel.dataset.color : null;
   if (custom && custom.dataset.custom) color = custom.dataset.custom;
-  closeModal({ value: $('#modalInput').value.trim(), color });
+  closeModal({ value: $('#modalInput').value.trim(), color, description: $('#modalDescription').classList.contains('hidden') ? undefined : $('#modalDescription').value.trim() });
 };
 $('#modalInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#modalOk').click(); if (e.key === 'Escape') closeModal(null); });
 $('#modalOverlay').addEventListener('mousedown', (e) => { if (e.target.id === 'modalOverlay') closeModal(null); });
 
-async function promptName(title, initial = '', showColors = false, color = PALETTE[0]) {
-  const r = await openModal({ title, value: initial, showColors, selectedColor: color });
+async function promptName(title, initial = '', showColors = false, color = PALETTE[0], description = null, descriptionOnly = false) {
+  const r = await openModal({ title, value: initial, showColors, selectedColor: color, description, descriptionOnly });
   return r;
 }
 
@@ -237,17 +245,24 @@ window.addEventListener('blur', hideMenu);
 /* ---------- folders ---------- */
 async function createFolder() {
   if (desktopOnly()) return ;
-  const r = await promptName('New folder', 'Untitled folder', true, PALETTE[Math.floor(Math.random() * PALETTE.length)]);
+  const r = await promptName('New folder', 'Untitled folder', true, PALETTE[Math.floor(Math.random() * PALETTE.length)], '');
   if (!r || !r.value) return;
-  state.folders.push({ id: uid(), name: r.value.slice(0, 60), color: r.color || PALETTE[0], createdAt: Date.now() });
+  state.folders.push({ id: uid(), name: r.value.slice(0, 60), description: (r.description || '').slice(0, 500), color: r.color || PALETTE[0], createdAt: Date.now() });
   save(); render();
   toast(`Folder “${r.value}” created`);
 }
 async function renameFolder(f) {
-  const r = await promptName('Rename folder', f.name, true, f.color);
+  const r = await promptName('Rename folder', f.name, true, f.color, f.description || '');
   if (!r || !r.value) return;
   f.name = r.value.slice(0, 60);
+  f.description = (r.description || '').slice(0, 500);
   if (r.color) f.color = r.color;
+  save(); render();
+}
+async function describeFolder(f) {
+  const r = await promptName('Folder description', '', false, f.color, f.description || '', true);
+  if (!r) return;
+  f.description = (r.description || '').slice(0, 500);
   save(); render();
 }
 async function recolorFolder(f) {
@@ -3337,6 +3352,7 @@ function folderMenuItems(f) {
   return [
     { label: 'Open folder', action: () => { state.currentFolderId = f.id; render(); $('#libraryView').scrollTop = 0; } },
     { label: 'Rename', action: () => renameFolder(f) },
+    { label: f.description ? 'Edit description' : 'Add description', action: () => describeFolder(f) },
     { label: 'Change color', action: () => recolorFolder(f) },
     { sep: true },
     { label: 'Delete folder', danger: true, action: () => deleteFolder(f) },
@@ -3429,6 +3445,7 @@ function folderTile(f) {
   el.dataset.folderId = f.id;
   el.innerHTML = `<div class="folder-bar" style="background:${escapeHtml(f.color || '#eee')}"></div>
     <div class="folder-name">${escapeHtml(f.name)}</div>
+    ${f.description ? `<div class="folder-description">${escapeHtml(f.description)}</div>` : ''}
     <div class="folder-count">${n} book${n === 1 ? '' : 's'}</div>`;
   el.onclick = () => { resetChartUi(); state.currentFolderId = f.id; render(); $('#libraryView').scrollTop = 0; };
   el.ondblclick = () => { resetChartUi(); state.currentFolderId = f.id; render(); };
@@ -3471,7 +3488,7 @@ function bookTile(b) {
 
 function render() {
   BookStats.indexLibrary(state.books);
-  Reading.shelves($("#readingShelves"), state.books);
+  Reading.shelves($("#readingShelves"), state.books, false, $("#finishedShelves"));
   // breadcrumb
   const bc = $('#breadcrumb');
   const cur = state.currentFolderId ? folderById(state.currentFolderId) : null;
@@ -3500,7 +3517,8 @@ function render() {
       .filter(f => !q || f.name.toLowerCase().includes(q));
     folders.forEach(f => shelf.appendChild(folderTile(f)));
     $('#shelfTitle').textContent = searching ? 'Folders · results' : 'Folders';
-    $('#shelfTitle').classList.toggle('hidden', emptyLib || !folders.length);
+    $('#shelfTitle').classList.toggle('hidden', !emptyLib && !folders.length);
+    $('#shelfSection').style.display = (folders.length || emptyLib) ? '' : 'none';
     shelf.style.display = folders.length ? '' : 'none';
 
     const looseGrid = $('#looseGrid');

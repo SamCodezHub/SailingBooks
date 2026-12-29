@@ -121,11 +121,11 @@ jobs:
         shell: bash
         run: |
           if ! gh release view desktop-1.0.14 >/dev/null 2>&1; then
-            gh release create desktop-1.0.14 --title "Sailing Books 1.0.14" --notes "Sailing Books 1.0.14 uses the same compact card size for Continue Reading, Finished and Unsorted Books. Use the corner checkmark to mark a book finished and the arrow to undo. Quit Sailing Books from the tray before installing." --target "$GITHUB_SHA"
+            gh release create desktop-1.0.14 --title "Sailing Books 1.0.14" --notes "Sailing Books 1.0.14 adds collapsible Continue Reading, Unsorted Books, Folders and Finished shelves, with consistent folder card sizes and editable folder descriptions. Quit Sailing Books from the tray before installing." --target "$GITHUB_SHA"
           fi
           gh release upload desktop-1.0.14 release-assets/Sailing-Books-Setup-1.0.14.exe --clobber
           if [ -f release-assets/app-release.apk ]; then
             cp release-assets/app-release.apk release-assets/Sailing-Books-1.0.14.apk
             gh release upload desktop-1.0.14 release-assets/Sailing-Books-1.0.14.apk --clobber
           fi
-          gh release edit desktop-1.0.14 --latest --notes "Sailing Books 1.0.14 uses the same compact card size for Continue Reading, Finished and Unsorted Books. Use the corner checkmark to mark a book finished and the arrow to undo. Quit Sailing Books from the tray before installing."
+          gh release edit desktop-1.0.14 --latest --notes "Sailing Books 1.0.14 adds collapsible Continue Reading, Unsorted Books, Folders and Finished shelves, with consistent folder card sizes and editable folder descriptions. Quit Sailing Books from the tray before installing."

@@ -164,23 +164,28 @@
     </div>
 
     <div id="readingShelves"></div>
-    <section id="shelfSection">
-      <div class="shelf-heading"><h2 class="section-title" id="shelfTitle">Folders &amp; Books</h2><button class="btn small primary hidden" id="btnLibraryAdd" type="button">+ Add books</button></div>
-      <div id="emptyState">
-        <div class="empty-title">Your shelf is empty</div>
-        <div class="empty-sub">Drag &amp; drop EPUB, PDF or audiobooks anywhere here,<br/>or click <b>+ Add books</b>. Create folders to organise.</div>
-        <div class="empty-actions">
-          <button class="btn primary" id="btnEmptyAdd">Add books</button>
-          <button class="btn ghost" id="btnEmptyFolder">New folder</button>
+    <section id="looseSection" class="library-group">
+      <details id="looseDetails" open>
+        <summary class="section-title" id="looseTitle">Unsorted books</summary>
+        <div id="looseGrid"></div>
+      </details>
+    </section>
+    <section id="shelfSection" class="library-group">
+      <details id="folderDetails" open>
+        <summary class="section-title" id="shelfTitle">Folders</summary>
+        <div class="shelf-heading"><button class="btn small primary hidden" id="btnLibraryAdd" type="button">+ Add books</button></div>
+        <div id="emptyState">
+          <div class="empty-title">Your shelf is empty</div>
+          <div class="empty-sub">Drag &amp; drop EPUB, PDF or audiobooks anywhere here,<br/>or click <b>+ Add books</b>. Create folders to organise.</div>
+          <div class="empty-actions">
+            <button class="btn primary" id="btnEmptyAdd">Add books</button>
+            <button class="btn ghost" id="btnEmptyFolder">New folder</button>
+          </div>
         </div>
-      </div>
-      <div id="shelfGrid"></div>
+        <div id="shelfGrid"></div>
+      </details>
     </section>
-
-    <section id="looseSection">
-      <div class="shelf-heading"><h2 class="section-title" id="looseTitle">Unsorted books</h2></div>
-      <div id="looseGrid"></div>
-    </section>
+    <div id="finishedShelves"></div>
 
     <section id="booksSection">
       <h2 class="section-title" id="booksTitle">Books</h2>
@@ -381,6 +386,7 @@
     <div id="modal">
       <h3 id="modalTitle">Rename</h3>
       <input id="modalInput" type="text" maxlength="80" />
+      <textarea id="modalDescription" class="hidden" maxlength="500" rows="3" aria-label="Folder description"></textarea>
       <div id="colorRow" class="hidden"></div>
       <div class="modal-actions">
         <button class="btn ghost" id="modalCancel">Cancel</button>

@@ -111,15 +111,28 @@ const Reading = (() => {
     const el=document.createElement('button');el.type='button';el.className='btn ghost small';
     el.textContent=name;el.onclick=fn;host.append(el);return el;
   }
-  function shelves(host,books,cloud=false){
+  const shelfOpen=new Map();
+  function shelves(host,books,cloud=false,finishedHost=null){
+    for(const el of host.querySelectorAll('details[data-reading-shelf]'))shelfOpen.set(el.dataset.readingShelf,el.open);
     host.replaceChildren();
+    if(finishedHost){
+      for(const el of finishedHost.querySelectorAll('details[data-reading-shelf]'))shelfOpen.set(el.dataset.readingShelf,el.open);
+      finishedHost.replaceChildren();
+    }
     if(!cloud && (state.currentFolderId || state.search))return;
     const sorted=books.slice().sort((a,b)=>(b.lastOpened||0)-(a.lastOpened||0));
     for(const finished of [false,true]){
       const list=finished?sorted.filter(b=>b.finished):sorted.filter(b=>b.lastOpened&&!b.finished).slice(0,5);
       if(!list.length)continue;
-      const section=document.createElement(finished?'details':'section');
-      section.innerHTML=finished?'<summary>Finished ('+list.length+')</summary>':'<h2 class="section-title">Continue Reading / Listening</h2>';
+      const section=document.createElement('details');
+      section.className='library-group';
+      section.dataset.readingShelf=finished?'finished':(cloud?'onlineContinue':'continue');
+      const summary=document.createElement('summary');
+      summary.className='section-title';
+      summary.textContent=finished?'Finished ('+list.length+')':'Continue Reading / Listening';
+      section.append(summary);
+      section.open=shelfOpen.has(section.dataset.readingShelf)?shelfOpen.get(section.dataset.readingShelf):!finished;
+      section.addEventListener('toggle',()=>shelfOpen.set(section.dataset.readingShelf,section.open));
       const row=document.createElement('div');row.className='resume-row';
       for(const b of list){
         const card=document.createElement('div');card.className='resume-item';
@@ -134,7 +147,8 @@ const Reading = (() => {
         action.innerHTML='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+icon+'"/></svg>';
         row.append(card);
       }
-      section.append(row);host.append(section);
+      section.append(row);
+      if(finished&&!cloud&&finishedHost)finishedHost.append(section);else host.append(section);
     }
   }
   function notes(){
