@@ -25,7 +25,7 @@ const Reading = (() => {
     data[entry]={entry,payload,changed:Math.max(Date.now(),(old?.changed||0)+1)};
     try { localStorage.setItem(key(b),JSON.stringify(data)); }
     catch { toast('Device storage is full. Free space to save your place.'); return; }
-    if(linked(b)){ $('#syncStatus').textContent='Saved on device · Sync pending';schedule(); }
+    if(linked(b)) schedule();
   }
   function remember(b) {
     if(!b || !b.lastOpened || WEB && !BROWSER_LOCAL) return;
@@ -77,8 +77,7 @@ const Reading = (() => {
       }
       if(updated) refresh();
       for(let i=0;i<push.length && owner===account;i+=50) await request(push.slice(i,i+50));
-      $('#syncStatus').textContent='Synced';
-    } catch { $('#syncStatus').textContent='Saved on device · Sync pending'; }
+    } catch { }
     finally {busy=false;if(pending){pending=false;schedule()}}
   }
   function connect(owner,books,request,open) {

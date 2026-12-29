@@ -644,7 +644,6 @@ body {
   .stats-footnote { font-size:11px; margin-top:8px; }
 }
 .online-book-actions {flex-wrap:wrap}
-#syncStatus {color:var(--muted)}
 /* Pointer-drag drop targets */
 .folder-card.dragover { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent) inset; }
 #crumbHome.crumb-drop { background: var(--accent) !important; color: var(--on-accent) !important; border-radius: 99px; padding: 2px 12px; }
@@ -1262,6 +1261,8 @@ body.window-inactive #topbar, body.window-inactive #readerBar {
 .cloud-message.bad { color:var(--danger); }
 .cloud-message.good { color:var(--accent); }
 #onlineLibraryView { padding:clamp(24px,5vw,56px) max(4vw,22px) 70px; }
+#onlineShelves { width:100%; max-width:1160px; min-width:0; margin:0 auto 16px; }
+#onlineShelves .resume-row { width:100%; min-width:0; }
 .online-heading { max-width:1160px; margin:0 auto 26px; display:flex; justify-content:space-between; align-items:flex-end; gap:20px; }
 .online-heading h1 { margin:9px 0 5px; font:750 clamp(28px,4vw,42px)/1.05 var(--font-display); letter-spacing:-.05em; }
 .online-heading p, .section-copy { color:var(--muted); font-size:13px; margin:0; }
