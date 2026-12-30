@@ -10,6 +10,7 @@
     folders: '<path d="M3.5 7.2a1.7 1.7 0 0 1 1.7-1.7h4l2 2h7.6a1.7 1.7 0 0 1 1.7 1.7v8.9a1.7 1.7 0 0 1-1.7 1.7H5.2a1.7 1.7 0 0 1-1.7-1.7z" fill="var(--ui-icon-muted)"/><path d="M3.7 10h16.5M6.4 15.1c2.2-2.2 4.4 2.2 6.6 0s4.4 2.2 6.6 0" stroke="var(--ui-icon-accent)"/>',
     finished: '<path d="M12 21v-8M12 13 8.6 9.4a2.8 2.8 0 0 1 4-4l1.1 1.1 1.1-1.1a2.8 2.8 0 0 1 4 4L16 13M12 16h4.2M12 19h-2.5M12 21H9"/><path d="m15.6 17.7 1.8 1.8 3.1-3.5" stroke="var(--ui-icon-accent)"/>',
     readAloud: '<path d="M4 6.5c3-.9 5.5-.3 8 1.7 2.5-2 5-2.6 8-1.7v12c-3-.9-5.5-.3-8 1.7-2.5-2-5-2.6-8-1.7z" fill="var(--ui-icon-muted)"/><path d="M12 8.2v12M7 10.1c1.5-.3 2.5.1 3.5.9M7 13.1c1.5-.3 2.5.1 3.5.9M14 11l2.2 1.1v3.4L14 16.6z"/><path d="M18 11a4 4 0 0 1 0 5M19.8 9a7 7 0 0 1 0 9" stroke="var(--ui-icon-accent)"/>',
+    loading: '<circle cx="12" cy="12" r="8" stroke-dasharray="31 19"/>',
     markFinished: '<path d="M5 21V4M5.5 5h12l-2.2 3 2.2 3h-12z" fill="var(--ui-icon-muted)"/><path d="m11.5 16.2 2 2 4.6-5" stroke="var(--ui-icon-accent)"/>',
     download: '<path d="M12 3v11M8 10l4 4 4-4M5 16.5v3h14v-3M8.5 19.5l1.5-2h4l1.5 2"/><path d="M8 10l4 4 4-4" stroke="var(--ui-icon-accent)"/>',
     addBooks: '<path d="M4.1 15.4a4.1 4.1 0 0 1 .6-8.1 6.3 6.3 0 0 1 11.9.4 4 4 0 0 1 3.3 7.7" fill="var(--ui-icon-muted)"/><path d="M12 18V9M9.5 11.5 12 9l2.5 2.5M17.5 18v4M15.5 20h4" stroke="var(--ui-icon-accent)"/>',
@@ -62,6 +63,10 @@
     element.dataset.tooltip = label;
     if (!element.getAttribute('aria-label')) element.setAttribute('aria-label', label);
     element.removeAttribute('title');
+    if (target === element) {
+      tooltip.textContent = label;
+      place();
+    }
     return element;
   }
 

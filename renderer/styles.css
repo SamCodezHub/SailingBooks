@@ -1435,6 +1435,10 @@ body.window-inactive #topbar, body.window-inactive #readerBar {
 #speechTools.hidden, #speechTools .hidden { display: none; }
 #speechTools select { max-width: 145px; font-size: 12px; }
 #speechToggle.speaking { background: var(--ui-accent-soft); color: var(--accent); border-color: var(--accent); }
+#speechToggle.loading { background: var(--ui-accent-soft); color: var(--accent); cursor: progress; }
+#speechToggle.loading .ui-icon-svg { transform-box: fill-box; transform-origin: center; animation: speechSpin .8s linear infinite; }
+@keyframes speechSpin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { #speechToggle.loading .ui-icon-svg { animation: none; opacity: .7; } }
 #speechToggle { min-width: 36px; width: 36px; height: 36px; padding: 0; }
 #speechTools button:disabled { opacity: .45; cursor: default; }
 #speechVoice { width: 145px; }

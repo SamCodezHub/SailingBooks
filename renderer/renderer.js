@@ -2170,11 +2170,14 @@ function followWord(run, index) {
   }
   if (CSS.highlights) CSS.highlights.set('spoken-word', new Highlight(range));
 }
-function showSpeechState() {
+function showSpeechState(loading = false) {
   const button = $('#speechToggle');
-  const label = !narration ? 'Read Aloud' : narration.paused ? 'Resume Read Aloud' : 'Pause Read Aloud';
-  Icons.setButton(button, 'readAloud', label);
-  button.classList.toggle('speaking', !!narration && !narration.paused);
+  const label = loading ? 'Preparing Read Aloud' : !narration ? 'Read Aloud' : narration.paused ? 'Resume Read Aloud' : 'Pause Read Aloud';
+  Icons.setButton(button, loading ? 'loading' : 'readAloud', label);
+  button.setAttribute('aria-label', label);
+  button.setAttribute('aria-busy', String(loading));
+  button.classList.toggle('loading', loading);
+  button.classList.toggle('speaking', !loading && !!narration && !narration.paused);
   $('#speechStop').disabled = $('#speechBack').disabled = !narration;
 }
 function interruptSpeech() {
@@ -2253,7 +2256,7 @@ async function speakKokoro(run) {
   let cursor=run.index, until=0, tick, loading, wake;
   function buffering() {
     clearTimeout(loading);
-    loading=setTimeout(()=>{if (active()) $('#speechToggle').textContent='Loading…';},400);
+    loading=setTimeout(()=>{if (active()) showSpeechState(true);},400);
   }
   job.cancelAudio=()=>{
     clearInterval(tick);
