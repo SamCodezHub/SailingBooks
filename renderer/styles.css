@@ -406,12 +406,17 @@ body {
   #epubContent { padding: 26px 18px 90px; }
 }
 #fontSizeLabel.ui-icon-indicator {
-  display:inline-flex; align-items:center; justify-content:center; gap:4px;
-  min-width:52px; height:36px; padding:0 2px; color:var(--ui-icon-muted);
-  cursor:help; font-size:11px; line-height:1; font-variant-numeric:tabular-nums;
+  display:inline-flex; flex-direction:row; align-items:center; justify-content:center; gap:4px;
+  width:64px; min-width:64px; flex:0 0 64px; height:36px; padding:0 5px;
+  color:var(--ui-icon-ink); background:var(--ui-icon-base); border:1px solid var(--ui-icon-border);
+  border-radius:var(--control-radius); line-height:1; white-space:nowrap; font-variant-numeric:tabular-nums;
 }
-#fontSizeLabel .ui-icon-svg { width:18px; height:18px; flex:none; color:var(--ui-icon-ink); }
-#fontSizeLabel .ui-icon-indicator-value { min-width:27px; text-align:center; }
+#fontSizeLabel .ui-icon-svg { width:15px; height:15px; flex:none; color:var(--ui-icon-muted); }
+#fontSizeLabel .ui-icon-indicator-value, #fontSizeLabel .font-size-value {
+  display:inline-block; min-width:28px; color:var(--ui-icon-ink); font-size:12px; font-weight:700;
+  text-align:center; white-space:nowrap; visibility:visible; opacity:1;
+}
+#fontSizeLabel:hover, #fontSizeLabel:focus-visible { color:var(--ui-icon-accent); border-color:var(--ui-icon-accent); }
 /* A <select> does not take its text colour from the page: the browser paints
    fieldtext, which stays black on a dark panel and becomes unreadable. Every
    control has to be given both colours, not just a background. */
