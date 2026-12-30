@@ -3,13 +3,17 @@ package com.sailingbooks.app;
 import android.content.Intent;
 import androidx.activity.result.ActivityResult;
 import com.getcapacitor.annotation.ActivityCallback;
+import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
 import java.io.OutputStream;
 import java.io.IOException;
 import com.getcapacitor.*;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import java.lang.ref.WeakReference;
 
-@CapacitorPlugin(name="Listening")
+@CapacitorPlugin(name="Listening", permissions={
+    @Permission(alias="notifications", strings={android.Manifest.permission.POST_NOTIFICATIONS})
+})
 public class Listening extends Plugin {
     private OutputStream backup;
     @PluginMethod public void createBackup(PluginCall call){
@@ -47,6 +51,23 @@ public class Listening extends Plugin {
     }
     static WeakReference<Listening> client = new WeakReference<>(null);
     @Override public void load(){ client = new WeakReference<>(this); }
+
+    @PluginMethod public void ensureNotifications(PluginCall call){
+        if(android.os.Build.VERSION.SDK_INT < 33 ||
+            getContext().checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED){
+            JSObject result=new JSObject();
+            result.put("granted",true);
+            call.resolve(result);
+            return;
+        }
+        requestPermissionForAlias("notifications",call,"notificationsPermissionResult");
+    }
+    @PermissionCallback private void notificationsPermissionResult(PluginCall call){
+        JSObject result=new JSObject();
+        boolean granted=getPermissionState("notifications")==PermissionState.GRANTED;
+        result.put("granted",granted);
+        call.resolve(result);
+    }
     static void control(String action,long time){
         Listening plugin=client.get();
         if(plugin!=null){

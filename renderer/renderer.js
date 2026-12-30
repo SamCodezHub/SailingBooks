@@ -3792,17 +3792,24 @@ if(listening){
     if(currentBook()?.type!=='audio')return;
     if(action==='play')audio.play().catch(()=>toast('Tap play to resume'));
     if(action==='pause')audio.pause();
-    if(action==='seek')audio.currentTime=time/1000;
-    if(action==='previous')audio.currentTime=Math.max(0,audio.currentTime-15);
-    if(action==='next')audio.currentTime=Math.min(audio.duration,audio.currentTime+30);
+    if(action==='seek'&&Number.isFinite(audio.duration))audio.currentTime=Math.max(0,Math.min(audio.duration,time/1000));
+    if(action==='previous')audioStep(-1);
+    if(action==='next')audioStep(1);
   });
+  let notificationPermissionRequested=false;
   const update=()=>{
     const b=currentBook();
     if(b?.type!=='audio'||!Number.isFinite(audio.duration))return;
+    if(!audio.paused&&!notificationPermissionRequested){
+      notificationPermissionRequested=true;
+      listening.ensureNotifications?.().then(result=>{
+        if(result?.granted===false)toast('Allow notifications to show audiobook lock-screen controls');
+      }).catch(()=>{});
+    }
     listening.update({title:b.title,playing:!audio.paused,time:Math.round(audio.currentTime*1000),
       duration:Math.round(audio.duration*1000),speed:audio.playbackRate}).catch(()=>toast('Background controls unavailable'));
   };
-  for(const event of ['playing','pause','seeked','ratechange'])audio.addEventListener(event,update);
+  for(const event of ['playing','pause','seeked','ratechange','loadedmetadata'])audio.addEventListener(event,update);
   audio.addEventListener('ended',()=>listening.close());
 }
 $('#btnBack15').onclick = () => { readerStep(-1); };

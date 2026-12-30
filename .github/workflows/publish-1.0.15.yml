@@ -19,6 +19,9 @@ on:
       - package.json
       - package-lock.json
       - android/app/build.gradle
+      - android/app/src/main/AndroidManifest.xml
+      - android/app/src/main/java/com/sailingbooks/app/Listening.java
+      - android/app/src/main/java/com/sailingbooks/app/ListeningService.java
       - web/downloads.json
       - README.md
       - web/build.js
@@ -58,29 +61,32 @@ jobs:
         shell: bash
         env:
           KEYSTORE_B64: ${{ secrets.SB_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.SB_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.SB_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.SB_KEY_PASSWORD }}
         run: |
-          if [ -n "$KEYSTORE_B64" ]; then
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
             echo "available=true" >> "$GITHUB_OUTPUT"
           else
             echo "available=false" >> "$GITHUB_OUTPUT"
-            echo "Android release skipped: private signing keystore is not configured."
+            echo "Android release skipped: all private signing secrets are not configured."
           fi
       - uses: actions/setup-node@v4
-        if: steps.signing.outputs.available == 'true'
         with:
           node-version: 22
           cache: npm
       - uses: actions/setup-java@v4
-        if: steps.signing.outputs.available == 'true'
         with:
           distribution: temurin
           java-version: 21
       - uses: android-actions/setup-android@v3
-        if: steps.signing.outputs.available == 'true'
       - run: npm ci
-        if: steps.signing.outputs.available == 'true'
       - run: node web/build.js && npx cap sync android
-        if: steps.signing.outputs.available == 'true'
+      - name: Compile Android debug build
+        working-directory: android
+        run: |
+          chmod +x ./gradlew
+          ./gradlew assembleDebug
       - name: Prepare signing key
         if: steps.signing.outputs.available == 'true'
         shell: bash
