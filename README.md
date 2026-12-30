@@ -1,6 +1,6 @@
 # Sailing Books
 
-**Sailing Books 1.0.14** is a personal library for reading EPUBs and PDFs, listening to audiobooks, and keeping track of what you have finished. Use the Windows app or Android app, keep books on a device, or use the Online Library to move selected books between devices.
+**Sailing Books 1.0.15** is a personal library for reading EPUBs and PDFs, listening to audiobooks, and keeping track of what you have finished. Use the Windows app or Android app, keep books on a device, or use the Online Library to move selected books between devices.
 
 - **Website and downloads:** [sailingbooks.vercel.app](https://sailingbooks.vercel.app)
 - **GitHub releases:** [SamCodezHub/SailingBooks releases](https://github.com/SamCodezHub/SailingBooks/releases)
@@ -55,7 +55,7 @@ The Online Library uses Supabase for accounts and private file storage. You can 
 
 ### Install and run the Windows app
 
-Download the Windows installer from the [Sailing Books website](https://sailingbooks.vercel.app) or [GitHub Releases](https://github.com/SamCodezHub/SailingBooks/releases). Current app version: **1.0.14**.
+Download the Windows installer from the [Sailing Books website](https://sailingbooks.vercel.app) or [GitHub Releases](https://github.com/SamCodezHub/SailingBooks/releases). Current Windows build: **1.0.15**. The website's signed Android download remains **1.0.14** until the Android signing key is available.
 
 The desktop library files are stored under `%APPDATA%\Sailing Books\Library`.
 

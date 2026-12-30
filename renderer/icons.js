@@ -18,7 +18,13 @@
     tick: '<path d="m4.5 12.5 5 5 10-11"/>',
     return: '<path d="M9 7 4 12l5 5M4.5 12H15a5 5 0 0 1 0 10"/>',
     close: '<path d="m5 5 14 14M19 5 5 19"/>',
-    read: '<path d="M4 6.5c3-.9 5.5-.3 8 1.7 2.5-2 5-2.6 8-1.7v12c-3-.9-5.5-.3-8 1.7-2.5-2-5-2.6-8-1.7z" fill="var(--ui-icon-muted)"/><path d="M12 8.2v12M7 10.5c1.5-.3 2.5.1 3.5.9M7 13.5c1.5-.3 2.5.1 3.5.9"/>'
+    read: '<path d="M4 6.5c3-.9 5.5-.3 8 1.7 2.5-2 5-2.6 8-1.7v12c-3-.9-5.5-.3-8 1.7-2.5-2-5-2.6-8-1.7z" fill="var(--ui-icon-muted)"/><path d="M12 8.2v12M7 10.5c1.5-.3 2.5.1 3.5.9M7 13.5c1.5-.3 2.5.1 3.5.9"/>',
+    notes: '<path d="M5 3.5h9l4 4V20H5z" fill="var(--ui-icon-muted)"/><path d="M14 3.8v4h4M8.5 11h6M8.5 14h4" stroke="var(--ui-icon-base)"/><path d="m13.8 18.2 4-4 1.7 1.7-4 4-2.4.7z" fill="var(--ui-icon-accent)"/>',
+    fontDecrease: '<path d="M2.8 19 8.2 5h2L15.6 19M5 14h8.3"/><path d="M19 5.5v8m-3-3 3 3 3-3M17 17.2h4" stroke="var(--ui-icon-accent)"/>',
+    fontSize: '<path d="M3 18.5h18M4.5 18.5v-3M8 18.5v-5M11.5 18.5v-3M15 18.5v-5M18.5 18.5v-3" stroke="var(--ui-icon-muted)"/>',
+    fontIncrease: '<path d="M2.8 19 8.2 5h2L15.6 19M5 14h8.3"/><path d="M19 14V6m-3 3 3-3 3 3M17 17.2h4" stroke="var(--ui-icon-accent)"/>',
+    cleanView: '<path d="M3.5 6.5c3-.9 5.5-.3 8.5 1.8 3-2.1 5.5-2.7 8.5-1.8v12c-3-.9-5.5-.3-8.5 1.8-3-2.1-5.5-2.7-8.5-1.8z" fill="var(--ui-icon-muted)"/><path d="M12 8.3v12M6.5 10.3c1.2-.2 2.4.1 3.5.8M14 11.1c1.2-.7 2.4-1 3.5-.8"/><path d="m18.8 2 .5 1.8 1.7.6-1.7.5-.5 1.8-.6-1.8-1.7-.5 1.7-.6z" fill="var(--ui-icon-accent)"/>',
+    fullWidth: '<path d="M3.5 5.5h6.7c.7 0 1.3.2 1.8.7.5-.5 1.1-.7 1.8-.7h6.7v13h-6.7c-.7 0-1.3.2-1.8.7-.5-.5-1.1-.7-1.8-.7H3.5z" fill="var(--ui-icon-muted)"/><path d="M12 6.2v13M9.3 10 6.8 12l2.5 2M14.7 10l2.5 2-2.5 2" stroke="var(--ui-icon-accent)"/>'
   };
 
   const tooltip = document.createElement('div');
@@ -55,6 +61,22 @@
       input.setAttribute('aria-label', label);
       element.append(input);
     }
+    return element;
+  }
+
+  function setIndicator(element, name, value, label) {
+    if (!element) return element;
+    element.replaceChildren();
+    element.classList.add('ui-icon-indicator');
+    element.tabIndex = 0;
+    element.setAttribute('role', 'img');
+    element.setAttribute('aria-label', label);
+    element.innerHTML = svg(name);
+    const valueElement = document.createElement('span');
+    valueElement.className = 'ui-icon-indicator-value';
+    valueElement.textContent = value;
+    element.append(valueElement);
+    tooltipFor(element, label);
     return element;
   }
 
@@ -145,5 +167,5 @@
   window.addEventListener('scroll', place, true);
   window.addEventListener('resize', place);
 
-  window.Icons = window.SailingIcons = { svg, inline, setButton, setHeading, tooltipFor };
+  window.Icons = window.SailingIcons = { svg, inline, setButton, setIndicator, setHeading, tooltipFor };
 })();

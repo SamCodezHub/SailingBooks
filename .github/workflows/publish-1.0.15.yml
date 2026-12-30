@@ -1,10 +1,10 @@
-name: Publish Sailing Books 1.0.14
+name: Publish Sailing Books 1.0.15
 
 on:
   push:
     branches: [main]
     paths:
-      - .github/workflows/publish-1.0.14.yml
+      - .github/workflows/publish-1.0.15.yml
       - main.js
       - preload.js
       - kokoro.cjs
@@ -16,6 +16,11 @@ on:
       - renderer/styles.css
       - renderer/index.html
       - renderer/icons.js
+      - package.json
+      - package-lock.json
+      - android/app/build.gradle
+      - web/downloads.json
+      - README.md
       - web/build.js
   workflow_dispatch:
 
@@ -39,7 +44,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: windows-installer
-          path: dist/Sailing-Books-Setup-1.0.14.exe
+          path: dist/Sailing-Books-Setup-1.0.15.exe
           if-no-files-found: error
           retention-days: 1
 
@@ -118,17 +123,17 @@ jobs:
         with:
           name: android-apk
           path: release-assets
-      - name: Publish version 1.0.14 release
+      - name: Publish version 1.0.15 release
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          if ! gh release view desktop-1.0.14 >/dev/null 2>&1; then
-            gh release create desktop-1.0.14 --title "Sailing Books 1.0.14" --notes "Sailing Books 1.0.14 adds collapsible Continue Reading, Unsorted Books, Folders and Finished shelves, with consistent folder card sizes and editable folder descriptions. Quit Sailing Books from the tray before installing." --target "$GITHUB_SHA"
+          if ! gh release view desktop-1.0.15 >/dev/null 2>&1; then
+            gh release create desktop-1.0.15 --title "Sailing Books 1.0.15" --notes "Sailing Books 1.0.15 adds compact, accessible reader toolbar icons for bookmarks and notes, font sizing, Clean view and Full width mode. Quit Sailing Books from the tray before installing." --target "$GITHUB_SHA"
           fi
-          gh release upload desktop-1.0.14 release-assets/Sailing-Books-Setup-1.0.14.exe --clobber
+          gh release upload desktop-1.0.15 release-assets/Sailing-Books-Setup-1.0.15.exe --clobber
           if [ -f release-assets/app-release.apk ]; then
-            cp release-assets/app-release.apk release-assets/Sailing-Books-1.0.14.apk
-            gh release upload desktop-1.0.14 release-assets/Sailing-Books-1.0.14.apk --clobber
+            cp release-assets/app-release.apk release-assets/Sailing-Books-1.0.15.apk
+            gh release upload desktop-1.0.15 release-assets/Sailing-Books-1.0.15.apk --clobber
           fi
-          gh release edit desktop-1.0.14 --latest --notes "Sailing Books 1.0.14 adds collapsible Continue Reading, Unsorted Books, Folders and Finished shelves, with consistent folder card sizes and editable folder descriptions. Quit Sailing Books from the tray before installing."
+          gh release edit desktop-1.0.15 --latest --notes "Sailing Books 1.0.15 adds compact, accessible reader toolbar icons for bookmarks and notes, font sizing, Clean view and Full width mode. Quit Sailing Books from the tray before installing."

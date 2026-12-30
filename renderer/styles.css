@@ -369,6 +369,11 @@ body {
 #readerActions { display: flex; align-items: center; justify-content: flex-end; gap: 14px; margin-left: auto; flex: 0 0 auto; }
 #readerControls { display: flex; align-items:center; justify-content: flex-end; gap:10px; }
 #readerControls .font-group { display: flex; align-items: center; gap: 7px; }
+#readerActions .ui-icon-only { width:36px; height:36px; padding:0; border-radius:10px; }
+#readerActions .ui-icon-only .ui-icon-svg { width:18px; height:18px; }
+#readerActions .ui-icon-only.active { color:var(--ui-icon-accent); background:var(--ui-accent-soft); border-color:var(--ui-icon-accent); }
+#readerActions .ui-icon-only:disabled { opacity:.42; cursor:not-allowed; box-shadow:none; }
+#readerActions .ui-icon-only:disabled:hover { color:var(--ui-icon-ink); background:var(--ui-icon-base); border-color:var(--ui-icon-border); }
 
 /* At the desktop minimum width, the caption buttons leave less room for the
    reader toolbar than the window width suggests. Keep the title/back row clear
@@ -400,7 +405,13 @@ body {
   #chapterNav { padding: 8px 12px; overflow-x: auto; flex-wrap: nowrap; }
   #epubContent { padding: 26px 18px 90px; }
 }
-#fontSizeLabel { font-size: 12px; color: var(--muted); min-width: 38px; text-align: center; }
+#fontSizeLabel.ui-icon-indicator {
+  display:inline-flex; align-items:center; justify-content:center; gap:4px;
+  min-width:52px; height:36px; padding:0 2px; color:var(--ui-icon-muted);
+  cursor:help; font-size:11px; line-height:1; font-variant-numeric:tabular-nums;
+}
+#fontSizeLabel .ui-icon-svg { width:18px; height:18px; flex:none; color:var(--ui-icon-ink); }
+#fontSizeLabel .ui-icon-indicator-value { min-width:27px; text-align:center; }
 /* A <select> does not take its text colour from the page: the browser paints
    fieldtext, which stays black on a dark panel and becomes unreadable. Every
    control has to be given both colours, not just a background. */

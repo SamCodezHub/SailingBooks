@@ -290,11 +290,11 @@
         <div id="readerMeta"></div>
       </div>
       <div id="readerActions">
-        <div id="readerControls"><button class="btn ghost small" id="notesBtn">Bookmarks & notes</button>
+        <div id="readerControls"><button class="btn ghost small" id="notesBtn" aria-label="Bookmarks &amp; notes"></button>
           <div class="font-group" id="epubFontControls">
-            <button class="icon-btn" id="btnFontDec" title="Smaller text (or Ctrl + scroll)">A−</button>
-            <span id="fontSizeLabel">18px</span>
-            <button class="icon-btn" id="btnFontInc" title="Larger text (or Ctrl + scroll)">A+</button>
+            <button class="icon-btn" id="btnFontDec" aria-label="Decrease font size"></button>
+            <span id="fontSizeLabel"></span>
+            <button class="icon-btn" id="btnFontInc" aria-label="Increase font size"></button>
           </div>
           <div class="font-group hidden" id="pdfControls">
             <button class="icon-btn" id="btnPdfPrev" title="Previous page">‹ Prev</button>
@@ -306,8 +306,8 @@
             <button class="icon-btn" id="btnPdfFit" title="Fit page to width">Fit</button>
           </div>
         </div>
-        <button id="btnClean" class="icon-btn" title="Hide the controls — tap the page to bring them back">Clean</button>
-        <button id="btnFullscreen" class="icon-btn" title="Fullscreen (F11)">Full</button>
+        <button id="btnClean" class="icon-btn" aria-label="Clean view"></button>
+        <button id="btnFullscreen" class="icon-btn" aria-label="Full width mode"></button>
       </div>
     </header>
 

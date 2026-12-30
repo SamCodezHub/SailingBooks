@@ -178,9 +178,10 @@ const Reading = (() => {
       button(line,'Delete',()=>{write(b,r.entry,{deleted:true});notes()});
       d.append(line);
     }
-    if(!d.open)d.showModal();
+    if(!d.open)d.showModal();document.getElementById('notesBtn').classList.add('active');
   }
   document.getElementById('notesBtn').onclick=notes;
+  document.getElementById('readingDialog').addEventListener('close',()=>document.getElementById('notesBtn').classList.remove('active'));
   window.addEventListener('online',sync);
   window.addEventListener('focus',sync);
   setInterval(sync,60000);

@@ -2705,6 +2705,11 @@ function configureCompactIcons() {
   set('#btnBack', 'return', 'Return to library');
   set('#btnSettingsClose', 'close', 'Close settings');
   set('#btnTocClose', 'close', 'Close chapters');
+  set('#notesBtn', 'notes', 'Bookmarks & notes');
+  set('#btnFontDec', 'fontDecrease', 'Decrease font size');
+  set('#btnFontInc', 'fontIncrease', 'Increase font size');
+  set('#btnClean', 'cleanView', 'Clean view');
+  set('#btnFullscreen', 'fullWidth', 'Full width mode');
   set('#speechToggle', 'readAloud', 'Read Aloud');
   set('#speechBack', 'return', 'Replay previous sentence');
   set('#modalCancel', 'close', 'Cancel');
@@ -3017,8 +3022,10 @@ function applyReaderStyle() {
   c.style.fontSize = state.settings.fontSize + 'px';
   c.style.fontFamily = state.settings.fontFamily;
   c.style.lineHeight = state.settings.lineHeight;
-  $('#fontSizeLabel').textContent = state.settings.fontSize + 'px';
-  $('#fontSizeLabel').title = `Text size (zoom ${Math.round(state.settings.fontSize / 18 * 100)}%) — A−/A+ or Ctrl + scroll`;
+  const fontSize = state.settings.fontSize;
+  Icons.setIndicator($('#fontSizeLabel'), 'fontSize', fontSize + 'px', 'Current font size: ' + fontSize + 'px');
+  $('#btnFontDec').disabled = fontSize <= 12;
+  $('#btnFontInc').disabled = fontSize >= 30;
   const inner = $('#pagedInner');
   if (inner) {
     inner.style.fontSize = state.settings.fontSize + 'px';
@@ -3063,7 +3070,10 @@ async function openBook(book) {
     // Remember the phone's clean-reading choice between books.
     $('#readerView').classList.toggle('immersive', !!state.settings.immersive);
     const cb = $('#btnClean');
-    if (cb) cb.textContent = state.settings.immersive ? 'Show' : 'Clean';
+    if (cb) {
+    Icons.setButton(cb, 'cleanView', state.settings.immersive ? 'Show controls' : 'Clean view');
+    cb.classList.toggle('active', !!state.settings.immersive);
+  }
   }
 
   if (book.type === 'epub') {
@@ -3207,7 +3217,10 @@ function setImmersive(on) {
   if (!rv) return;
   rv.classList.toggle('immersive', on);
   const b = $('#btnClean');
-  if (b) { b.classList.toggle('active', on); b.textContent = on ? 'Show' : 'Clean'; }
+  if (b) {
+    b.classList.toggle('active', on);
+    Icons.setButton(b, 'cleanView', on ? 'Show controls' : 'Clean view');
+  }
   if (on) {
     // Best effort: on a phone this also drops the browser's own bars.
     try {
@@ -3265,9 +3278,8 @@ document.addEventListener('fullscreenchange', () => {
   const on = !!document.fullscreenElement;
   const b = $('#btnFullscreen');
   if (b) {
-    b.textContent = on ? 'Exit' : 'Full';
     b.classList.toggle('active', on);
-    b.title = on ? 'Exit fullscreen (Esc)' : 'Fullscreen (F11)';
+    Icons.setButton(b, 'fullWidth', on ? 'Exit fullscreen' : 'Full width mode');
   }
 });
 
