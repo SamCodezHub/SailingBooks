@@ -159,6 +159,8 @@ function escapeHtml(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&':
 
 /* ---------- modal ---------- */
 function openModal({ title, value = '', showColors = false, selectedColor = PALETTE[0], description = null, descriptionOnly = false }) {
+  const overlay = $('#modalOverlay');
+  overlay.classList.toggle('description-mode', descriptionOnly);
   $('#modalTitle').textContent = title;
   $('#modalInput').value = value;
   $('#modalInput').classList.toggle('hidden', descriptionOnly);
@@ -186,7 +188,7 @@ function openModal({ title, value = '', showColors = false, selectedColor = PALE
     custom.oninput = () => { row.querySelectorAll('.swatch').forEach(x => x.classList.remove('selected')); custom.dataset.custom = custom.value; };
     row.appendChild(custom);
   }
-  $('#modalOverlay').classList.remove('hidden');
+  overlay.classList.remove('hidden');
   setTimeout(() => {
     const input = descriptionOnly ? descriptionInput : $('#modalInput');
     input.focus(); input.select?.();
@@ -194,7 +196,9 @@ function openModal({ title, value = '', showColors = false, selectedColor = PALE
   return new Promise((resolve) => { modalCb = resolve; });
 }
 function closeModal(result) {
-  $('#modalOverlay').classList.add('hidden');
+  const overlay = $('#modalOverlay');
+  overlay.classList.add('hidden');
+  overlay.classList.remove('description-mode');
   if (modalCb) { const cb = modalCb; modalCb = null; cb(result); }
 }
 $('#modalCancel').onclick = () => closeModal(null);
