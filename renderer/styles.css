@@ -1306,6 +1306,10 @@ body.window-inactive #topbar, body.window-inactive #readerBar {
 .server-head-actions { display:flex; align-items:center; gap:8px; }
 .server-head-actions select, .online-book-actions select { max-width:180px; padding:6px 8px; border:1px solid var(--line); border-radius:8px; color:var(--ink); background:var(--panel); font-size:10px; }
 .server-card { flex-wrap:wrap; }
+.group-member-card { flex-wrap:nowrap; min-width:0; }
+.group-member-name { flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.group-member-action { flex:none; white-space:nowrap; }
+.group-member-action-icon { width:36px; height:36px; padding:0; display:inline-grid; place-items:center; }
 .server-info { flex:1; min-width:120px; }
 .server-info strong { display:block; font-size:12px; }
 .server-info small { display:block; margin-top:4px; color:var(--muted); font-size:10px; overflow-wrap:anywhere; }

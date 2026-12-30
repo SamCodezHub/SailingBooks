@@ -312,6 +312,7 @@ const BookStats = (() => {
   const wordsKey = book => 'sb-words-v1/' + book.id + '/' + book.addedAt;
   const elapsed = book => Number(localStorage.getItem(timeKey(book))) || 0;
   let active = null, since = null;
+  let statsFolderId = null;
 
   function tick(pause = false) {
     const now = performance.now();
@@ -551,7 +552,9 @@ const BookStats = (() => {
     const rows = [];
     const query = $('#statsSearch').value.trim().toLowerCase();
     const sort = $('#statsSort').value;
-    for (const entry of library.values()) {
+    const entries = [...library.values()].filter(entry =>
+      !statsFolderId || (entry.book.folderId || null) === statsFolderId);
+    for (const entry of entries) {
       const b = entry.book;
       const size = entry.size || entry.manual;
       // Completion affects statistics only. Undo uses the original saved place.
@@ -568,15 +571,16 @@ const BookStats = (() => {
         rows.push({entry,size,read,time,recent:b.lastOpened||0,title:b.title || ''});
       }
     }
-    $('#statsCount').textContent = number(library.size);
+    $('#statsCount').textContent = number(entries.length);
     $('#wordTotal').textContent = number(total);
     $('#wordsRead').textContent = number(readTotal);
     $('#readerTime').textContent = duration(ms);
-    const status = ['Word counts saved for '+(counted-unsaved)+' of '+library.size+' books'];
+    const status = ['Word counts saved for '+(counted-unsaved)+' of '+entries.length+' books'];
     if (pending) status.push(pending+' queued or counting');
     if (failed) status.push(failed+' failed');
     if (unsaved) status.push('Storage full');
-    $('#statsStatus').textContent = library.size ? status.join(' · ') : 'Your library is empty.';
+    $('#statsStatus').textContent = entries.length ? status.join(' · ') :
+      (statsFolderId ? 'This folder has no books.' : 'Your library is empty.');
     $('#statsRetry').hidden = !failed;
     rows.sort((a,b)=>(sort==='title'?0:b[sort]-a[sort]) || a.title.localeCompare(b.title));
     const body = $('#statsBooks');
@@ -587,10 +591,13 @@ const BookStats = (() => {
     } else {
       body.replaceChildren(...rows.map(makeRow));
     }
-    $('#statsEmpty').hidden = !!rows.length || !library.size;
+    $('#statsEmpty').textContent = entries.length ? 'No matching books' :
+      (statsFolderId ? 'This folder has no books.' : 'Your library is empty.');
+    $('#statsEmpty').hidden = !!rows.length;
   }
   document.getElementById('statsRetry').onclick = () => {
-    for (const e of library.values()) if (e.failed) {
+    for (const e of library.values()) if (e.failed &&
+      (!statsFolderId || (e.book.folderId || null) === statsFolderId)) {
       e.failed = false;
       e.pending = true;
     }
@@ -601,6 +608,9 @@ const BookStats = (() => {
   document.getElementById('statsSort').onchange = ()=>drawStats();
   document.getElementById('statisticsBtn').onclick = () => {
     remoteRequested = true;
+    statsFolderId = state.currentFolderId || null;
+    const folder = statsFolderId && state.folders.find(item => item.id === statsFolderId);
+    $('#statisticsTitle').textContent = folder ? 'Statistics · ' + folder.name : 'Reading statistics';
     $('#statsSearch').value = '';
     indexLibrary(state.books);
     drawStats();

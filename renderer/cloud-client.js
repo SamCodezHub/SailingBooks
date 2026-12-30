@@ -585,50 +585,96 @@
     $('#quotaText').textContent = quota == null ? humanBytes(used) + ' used · unlimited' : `${humanBytes(used)} of ${humanBytes(quota)} used`;
     $('#quotaBar').style.width = quota == null ? '4%' : Math.min(100, used / Math.max(1, quota) * 100) + '%';
   }
-  function renderBooks(list = books, host = $('#onlineBooks')) {
+  function renderBooks(list = books, host = $('#onlineBooks'), options = {}) {
     if (!host) return;
     host.replaceChildren();
-    if (!list.length) { host.innerHTML = '<div class="online-empty">Your online shelf is ready for its first book.</div>'; return; }
+    if (!list.length) {
+      const empty = document.createElement('div');
+      empty.className = 'online-empty';
+      empty.textContent = options.emptyMessage || 'Your online shelf is ready for its first book.';
+      host.appendChild(empty);
+      return;
+    }
     for (const book of list) {
       const card = document.createElement('article');
       card.className = 'online-book-card';
       const extension = ext(book.file_name).toUpperCase();
       card.innerHTML = `<div class="online-book-icon">${book.book_type === 'audio' ? '♫' : book.book_type === 'pdf' ? '▤' : '▧'}</div>
         <div class="online-book-info"><strong title="${esc(book.title || book.file_name)}">${esc(book.title || book.file_name)}</strong><small>${esc(book.author || extension)} · ${humanBytes(book.size_bytes)}</small></div>
-        <div class="online-book-actions"><button type="button" data-action="download">Download</button></div>`;
+        <div class="online-book-actions"><button type="button" data-action="download">Download</button>${options.removable ? '<button type="button" data-action="remove">Remove</button>' : ''}</div>`;
       const download = card.querySelector('[data-action="download"]');
       Icons.setButton(download, 'download', 'Download');
       download.onclick = () => downloadBook(book);
+      if (options.removable) {
+        const remove = card.querySelector('[data-action="remove"]');
+        Icons.setButton(remove, 'close', 'Remove book');
+        remove.onclick = () => removeBook(book);
+      }
       host.appendChild(card);
     }
   }
+  async function removeBook(book) {
+    const title = book.title || book.file_name || 'this book';
+    if (!confirm(`Remove “${title}” from this online library? Downloads already saved on devices stay there.`)) return;
+    setMessage('#cloudUploadStatus', '');
+    try {
+      await api(`/books/${enc(book.id)}`, { method: 'DELETE' });
+      await refreshOnline();
+    } catch (error) { setMessage('#cloudUploadStatus', error.message, 'bad'); }
+  }
   async function groupRequest(action, data = {}) {
     return await api('/groups', { method: 'POST', body: JSON.stringify({ action, ...data }) });
+  }
+  function renderAccountShelves(libraryAccount) {
+    $('#onlineUploadTitle').textContent = libraryAccount ? 'Add books to Library books' : 'Add books to your personal library';
+    $('#onlineUploadDescription').textContent = libraryAccount
+      ? 'Shared books are available to your group. Uploads count toward the library account’s 5 GB storage.'
+      : 'EPUB, PDF, and audiobooks. Private uploads count toward your personal account storage.';
+    $('#cloudFileInput').dataset.shared = String(libraryAccount);
+    $('#onlineBooksTitle').textContent = libraryAccount ? 'Library books' : 'Your books';
+    $('#personalUploadSection').classList.toggle('hidden', !libraryAccount);
+    $('#personalLibrarySection').classList.toggle('hidden', !libraryAccount);
+    const sharedBooks = books.filter(book => book.is_shared !== false);
+    renderBooks(libraryAccount ? sharedBooks : books, $('#onlineBooks'), {
+      removable: true,
+      emptyMessage: libraryAccount ? 'No shared books yet.' : 'Your personal library is ready for its first book.'
+    });
+    if (libraryAccount) renderBooks(books.filter(book => book.is_shared === false), $('#personalLibraryBooks'), {
+      removable: true, emptyMessage: 'Your personal library is ready for its first book.'
+    });
   }
   async function renderGroups() {
     const group = await api('/groups');
     setMessage('#groupStatus', '', '');
     const panel = $('#libraryGroups'), members = $('#groupMembers');
     const borrower = !!group.ownerId;
+    const libraryAccount = account?.user?.accountType === 'library';
     isBorrower = borrower;
     updateAccountButton();
     panel.classList.toggle('hidden', !group.isAdmin && !borrower && !group.received.length);
     $('#groupInviteForm').classList.toggle('hidden', !group.isAdmin);
     $('#borrowedBooksSection').classList.toggle('hidden', !borrower);
-    $('#onlineBooks').closest('section').classList.toggle('hidden', borrower);
-    $('.online-upload').classList.toggle('hidden', borrower);
-    if (borrower) renderBooks(group.books, $('#borrowedBooks'));
+    $('#onlineBooksSection').classList.remove('hidden');
+    $('#onlineUploadSection').classList.remove('hidden');
+    renderAccountShelves(libraryAccount);
+    if (borrower) renderBooks(group.books || [], $('#borrowedBooks'), {
+      removable: false, emptyMessage: 'No books have been shared with this account yet.'
+    });
     members.replaceChildren();
     const row = (label, role, actions = []) => {
       const item = document.createElement('div');
-      item.className = 'server-card';
+      item.className = 'server-card group-member-card';
       const name = document.createElement('span');
+      name.className = 'group-member-name';
       name.textContent = label + ' · ' + role;
       item.appendChild(name);
       for (const [text, action, id] of actions) {
         const button = document.createElement('button');
-        button.className = 'btn small ghost';
-        if (text === 'Remove' || text === 'Cancel') Icons.setButton(button, 'close', text);
+        button.className = 'btn small ghost group-member-action';
+        if (text === 'Remove' || text === 'Cancel') {
+          button.classList.add('group-member-action-icon');
+          Icons.setButton(button, 'close', text);
+        }
         else button.textContent = text;
         button.onclick = async () => {
           try { await groupRequest(action, { id }); await refreshOnline(); }
@@ -699,7 +745,9 @@
     account = usage;
     books = listing.books || [];
     Reading.connect(usage.user.id,books,readingRequest);
-    renderQuota(); renderBooks(); updateAccountButton();
+    renderQuota();
+    renderAccountShelves(usage.user.accountType === 'library');
+    updateAccountButton();
     await renderGroups().catch(error => {
       // Never leave a previous account's borrower/admin rows visible when a
       // parallel refresh or a token rotation makes this request fail.
@@ -714,7 +762,7 @@
     });
     await renderServers();
   }
-  async function uploadOne(item) {
+  async function uploadOne(item, shared = account?.user?.accountType === 'library') {
     // A restored sign-in session skips authCall(), so it may reach the upload
     // path before the public Supabase config has ever been loaded in this tab.
     const cfg = await loadConfig();
@@ -727,7 +775,7 @@
       body = new Blob([bytes], { type: mimeFor(fileName) });
     } else body = item;
     if (!body.size) throw new Error(`${fileName}: the file is empty or could not be read.`);
-    const reservation = await api('/books/reserve', { method: 'POST', body: JSON.stringify({ fileName, sizeBytes: body.size }) });
+    const reservation = await api('/books/reserve', { method: 'POST', body: JSON.stringify({ fileName, sizeBytes: body.size, shared: !!shared }) });
     try {
       const token = await accessToken();
       const objectUrl = `${cfg.url}/storage/v1/object/${enc(reservation.bucket)}/${reservation.storagePath.split('/').map(enc).join('/')}`;
@@ -756,7 +804,7 @@
     onlineBooks: () => books.map(b => ({ id: b.id, fileName: b.file_name })),
     async uploadLocalFile(filePath, fileName) {
       if (!session?.refresh_token) throw new Error('Sign in to your online library first.');
-      await uploadOne({ path: filePath, name: fileName });
+      await uploadOne({ path: filePath, name: fileName }, account?.user?.accountType === 'library');
       // Keep the tab's own list in step, so switching to it shows the new book
       await refreshOnline().catch(() => {});
       return true;
@@ -765,6 +813,7 @@
 
   async function handleUpload(event) {
     const input = event.currentTarget;
+    const shared = input.dataset.shared === 'true';
     let items = Array.from(input.files || []);
     input.value = '';
     if (!items.length && window.api?.pickFiles) {
@@ -774,7 +823,7 @@
     if (!items.length) return;
     setMessage('#cloudUploadStatus', `Uploading ${items.length} book${items.length === 1 ? '' : 's'}…`);
     for (const item of items) {
-      try { await uploadOne(item); }
+      try { await uploadOne(item, shared); }
       catch (error) { setMessage('#cloudUploadStatus', error.message, 'bad'); return; }
     }
     setMessage('#cloudUploadStatus', '');
@@ -928,6 +977,7 @@ async function downloadBook(book) {
       } catch (error) { setMessage('#groupStatus', error.message, 'bad'); }
     });
     $('#cloudFileInput').addEventListener('change', handleUpload);
+    $('#personalFileInput').addEventListener('change', handleUpload);
     $('#cloudRefresh').onclick = () => refreshOnline().catch(error => setMessage('#cloudUploadStatus', error.message, 'bad'));
     $('#cloudServerRefresh').onclick = () => renderServers().catch(error => setMessage('#cloudUploadStatus', error.message, 'bad'));
     $('#serverRegisterForm').addEventListener('submit', registerServer);

@@ -17,6 +17,10 @@ svg{display:inline-block;width:20px;height:20px;flex:none}
 .stage:before{background:center / 100% 100% no-repeat url(cover0.webp);height:62.67vw;top:50%;translate:0 -50%;mask-image:linear-gradient(transparent,#000 10%,#000 89%,transparent)}
 [data-world="1"] .stage:before{background-image:url(cover1.webp)}
 [data-world="2"] .stage:before{background-image:url(cover2.webp)}
+[data-world="3"] .stage:before{background-image:url(cover3.webp)}
+[data-world="4"] .stage:before{background-image:url(cover4.webp)}
+[data-world="5"] .stage:before{background-image:url(cover5.webp)}
+[data-world="6"] .stage:before{background-image:url(cover6.webp)}
 [data-side=left] .stage:before{transform:scaleX(-1)}
 :root:not(.live) .orbit{display:none}
 .live .stage:before{visibility:hidden;transition:visibility 0s .45s}
@@ -190,6 +194,8 @@ footer{font-size:14px;padding-top:22px;border-top:1px solid var(--line)}
 @media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}*,*:before,*:after{animation:none!important;transition:none!important}}
 /* The space between chapters is the camera track. Keep anchors on the copy. */
 .journey main{display:flex;flex-direction:column;gap:304svh}
+/* Allow a final flight after turning the last page, before the downloads. */
+.journey #downloads{margin-top:300svh}
 .journey:not(.exploring) .stage:after{opacity:calc(1 - var(--flight,0));transition:none}
 .passage{position:absolute;width:100%;color:var(--cream);font:600 clamp(26px,3vw,46px)/1.2 var(--serif);text-shadow:0 2px 12px #000,0 1px 4px #000;text-align:center;opacity:0;background:linear-gradient(transparent,#020b19ad);padding:12vh 0 6vh;bottom:0}
 .passage:before,.passage:after{display:inline-block;content:'';height:1px;width:min(8vw,88px);vertical-align:middle;background:linear-gradient(90deg,transparent,var(--gold));margin:0 17px}

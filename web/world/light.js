@@ -19,14 +19,14 @@ float noise(vec2 p){
 export async function atmosphere(scene,camera,small) {
   const skyMap=await new T.TextureLoader().loadAsync('/world/night.webp');
   skyMap.colorSpace=T.SRGBColorSpace;
-  const shared={frameHeight:{value:1},time:{value:0},aspect:{value:1},moon:{value:new T.Vector2()},sunset:{value:0},violet:{value:0}};
+  const shared={frameHeight:{value:1},time:{value:0},aspect:{value:1},moon:{value:new T.Vector2()},sunset:{value:0},violet:{value:0},jade:{value:0}};
   const sky=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
     uniforms:{...shared,skyMap:{value:skyMap},mirror:{value:false},drift:{value:0}},
     depthWrite:false,depthTest:false,
     vertexShader:quadVertex,
     fragmentShader:`
     uniform sampler2D skyMap;
-    uniform float aspect,time,sunset,violet,drift,frameHeight;
+    uniform float aspect,time,sunset,violet,jade,drift,frameHeight;
     uniform vec2 moon;
     uniform bool mirror;
     varying vec2 coord;
@@ -48,6 +48,7 @@ export async function atmosphere(scene,camera,small) {
       sky*=vec3(.82,.88,1.02);
       sky=mix(sky,sky.bgr*vec3(1.4,.65,1.1)+vec3(.09,.032,.025)*(1.-smoothstep(.43,.98,p.y)),sunset);
       sky=mix(sky,vec3(sky.b*.66,sky.g*.61,sky.b*1.48),violet);
+      sky=mix(sky,vec3(sky.r*.68,sky.b*1.12,sky.b*.92),jade);
       vec3 glow=mix(vec3(1.,.78,.49),vec3(1.,.35,.08),sunset);
       sky+=glow*(.23*exp(-d*7.)+.48*exp(-abs(d-.08)*39.));
       float r=length(q);
@@ -82,7 +83,7 @@ export async function atmosphere(scene,camera,small) {
       }`,
       fragmentShader:`
       uniform sampler2D tDiffuse;
-      uniform float time,aspect,sunset,violet,frameHeight;
+      uniform float time,aspect,sunset,violet,jade,frameHeight;
       uniform vec2 moon;
       varying vec4 mirrorCoord;
       varying vec4 clip;
@@ -104,6 +105,7 @@ export async function atmosphere(scene,camera,small) {
         float light=exp(-hit*7.)*smoothstep(.61,.81,wave+n*.085);
         vec3 tint=mix(vec3(.011,.12,.185),vec3(.32,.082,.04),sunset);
         tint=mix(tint,vec3(.114,.045,.21),violet);
+        tint=mix(tint,vec3(.01,.24,.2),jade);
         vec3 sea=reflection*vec3(.31,.43,.53)*(.44+.44*wave);
         sea+=tint*(.06+.28*wave+smoothstep(.54,.86,wave)*.7+max(swell,0.));
         sea+=vec3(1.,.8,.51)*light*1.85;
@@ -117,11 +119,12 @@ export async function atmosphere(scene,camera,small) {
   Object.assign(sea.material.uniforms,shared);
   sea.rotation.x=-Math.PI/2;sea.position.set(0,-.15,0);
   scene.add(sea);
-  return (t,center,aspect,pan,warm,purple,frameHeight)=>{
+  return (t,center,aspect,pan,warm,purple,jade,frameHeight)=>{
     shared.frameHeight.value=frameHeight;
     shared.time.value=t;shared.aspect.value=aspect;
     shared.moon.value.set(center+(Math.tanh(11*(center-.5))*.22-.215*Math.min(1,(1-frameHeight)*2.5))/aspect+pan,.718);
     shared.sunset.value=warm;shared.violet.value=purple;
+    shared.jade.value=jade;
     sky.material.uniforms.drift.value=-pan+.016*Math.sin(t*.064);
   };
 }
@@ -176,7 +179,7 @@ void main(){
 }`;
 const grade=`
 uniform sampler2D image,nearGlow,farGlow;
-uniform float warmth;
+uniform float warmth,jade;
 varying vec2 coord;
 ${noise}
 void main(){
@@ -186,6 +189,7 @@ void main(){
   c=mix(vec3(l),c,1.105);
   c*=mix(vec3(.87,1.,1.1),vec3(1.08,1.,.87),smoothstep(.04,.55,l));
   c*=mix(vec3(1.),vec3(1.1,.93,.91),warmth);
+  c*=mix(vec3(1.),vec3(.93,1.08,1.02),jade);
   c+=vec3(.002,.005,.012);
   c*=1.-.78*dot(coord-.5,coord-.5);
   c=max(c,vec3(0.));
@@ -211,7 +215,7 @@ export function film(renderer,scene,camera,small){
     inverseProjection:camera.projectionMatrixInverse,worldMatrix:camera.matrixWorld,eye:camera.position,
     source:new T.Vector3(),axis:new T.Vector3(),time:0,lamp:0});
   const gaussian=pass(blur,{image:null,stepSize:new T.Vector2()});
-  const output=pass(grade,{image:main.texture,nearGlow:a.texture,farGlow:c.texture,warmth:0});
+  const output=pass(grade,{image:main.texture,nearGlow:a.texture,farGlow:c.texture,warmth:0,jade:0});
   function run(material,target){
     quad.material=material;
     renderer.setRenderTarget(target);
@@ -228,12 +232,13 @@ export function film(renderer,scene,camera,small){
       for(const target of [a,b])target.setSize(Math.ceil(w/3),Math.ceil(h/3));
       for(const target of [c,d])target.setSize(Math.ceil(w/10),Math.ceil(h/10));
     },
-    draw(t,world,light){
+    draw(t,world,warmth,jade,beam){
       const u=extract.uniforms;
-      u.time.value=t;u.lamp.value=light;
+      u.time.value=t;u.lamp.value=beam;
       u.source.value.set(-1.28,4.4,-.42).applyMatrix4(world.matrixWorld);
       u.axis.value.set(Math.cos(t),-.085,Math.sin(t)).transformDirection(world.matrixWorld);
-      output.uniforms.warmth.value=light;
+      output.uniforms.warmth.value=warmth;
+      output.uniforms.jade.value=jade;
       renderer.setRenderTarget(main);
       renderer.render(scene,camera);
       run(extract,a);

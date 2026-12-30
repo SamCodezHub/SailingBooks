@@ -245,12 +245,20 @@
       <div class="quota-copy"><strong id="quotaLabel">Storage</strong><span id="quotaText">Sign in to view storage</span></div>
       <div class="quota-track"><span id="quotaBar"></span></div>
     </section>
-    <section class="online-upload">
-      <div><h2>Add books to your online library</h2><p>EPUB, PDF, and audiobooks. Uploads count toward your account storage.</p></div>
-      <label class="btn primary upload-button" for="cloudFileInput">Choose books<input id="cloudFileInput" type="file" multiple accept=".epub,.pdf,.mp3,.m4a,.m4b,.wav,.ogg,.opus,.flac,.aac"/></label>
+    <section class="online-upload" id="onlineUploadSection">
+      <div><h2 id="onlineUploadTitle">Add books to your personal library</h2><p id="onlineUploadDescription">EPUB, PDF, and audiobooks. Uploads count toward your account storage.</p></div>
+      <label class="btn primary upload-button" for="cloudFileInput">Choose books<input id="cloudFileInput" data-shared="false" type="file" multiple accept=".epub,.pdf,.mp3,.m4a,.m4b,.wav,.ogg,.opus,.flac,.aac"/></label>
     </section>
     <div id="cloudUploadStatus" class="cloud-message" role="status"></div>
-    <section class="online-books-section"><div class="section-line"><h2>Your books</h2><button id="cloudRefresh" class="btn small ghost" type="button">Refresh</button></div><div id="onlineBooks" class="online-books"><div class="online-empty">Sign in to see your online books.</div></div></section>
+    <section id="onlineBooksSection" class="online-books-section"><div class="section-line"><h2 id="onlineBooksTitle">Your books</h2><button id="cloudRefresh" class="btn small ghost" type="button">Refresh</button></div><div id="onlineBooks" class="online-books"><div class="online-empty">Sign in to see your online books.</div></div></section>
+    <section id="personalUploadSection" class="online-upload hidden">
+      <div><h2>Add books to your personal library</h2><p>These books are private to this account and use its storage quota.</p></div>
+      <label class="btn primary upload-button" for="personalFileInput">Choose books<input id="personalFileInput" data-shared="false" type="file" multiple accept=".epub,.pdf,.mp3,.m4a,.m4b,.wav,.ogg,.opus,.flac,.aac"/></label>
+    </section>
+    <section id="personalLibrarySection" class="online-books-section hidden">
+      <div class="section-line"><h2>Personal library</h2></div>
+      <div id="personalLibraryBooks" class="online-books"></div>
+    </section>
     <section id="libraryGroups" class="servers-section hidden">
       <div class="section-line"><h2>Groups</h2></div>
       <form id="groupInviteForm" class="server-register hidden">

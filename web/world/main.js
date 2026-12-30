@@ -7,7 +7,12 @@ const clamp=(n,min,max)=>Math.max(min,Math.min(n,max));
 const mix=(a,b,u)=>a+(b-a)*u;
 const pi=Math.PI;
 const chapters=[...document.querySelectorAll('[data-scene]')];
-const names=['The Citadel','Lantern Bay','The Astral Archive'];
+const names=['The Citadel','Lantern Bay','The Astral Archive','The Echo Hall','Skyward Port','The Tide Clock','The Dawn Passage'];
+// Sunset, violet, sea green and the rotating lighthouse beam are independent.
+const palettes=[
+  [0,0,0,0],[1,0,0,1],[0,1,0,0],[.72,.59,0,0],
+  [.06,0,.68,0],[.18,.33,.2,0],[.89,0,.16,0]
+];
 let index=0, changeScene=()=>{}, active=0, firstWorld=0;
 const smooth=(a,b,x)=>{
   const t=clamp((x-a)/(b-a),0,1);
@@ -236,7 +241,8 @@ async function init(){
   const turn=binding.makeBook(book,mat);
   const worlds=[];
   const getWorld=i=>worlds[i]??=places.island(book,mat,i);
-  let current=index,model=getWorld(current),sunset=Number(index===1),purple=Number(index===2);
+  let current=index,model=getWorld(current);
+  const palette=palettes[current].slice();
   const move=atmosphereDetails(scene,book,mat,small,T,binding,places);
   const ambient=new T.HemisphereLight(0xffefd9,0x82729d,1.02);
   scene.add(ambient);
@@ -326,10 +332,16 @@ async function init(){
     // No camera inertia, ambient drift, or time-driven changes while resting.
     scroll=reduced||!touring||diff>110||Math.abs(goal-scroll)>.86?goal:mix(scroll,goal,1-Math.exp(-dt*9));
     if(Math.abs(goal-scroll)<.0002)scroll=goal;
-    const leg=Math.floor(scroll),phase=touring?scroll-leg:0;
-    const dive=smooth(.115,.27,phase)*(1-smooth(.565,.69,phase));
+    const leg=Math.floor(scroll);
+    // The last gap contains two flights separated by a single page turn.
+    // Hold the wide framing through the turn and the incoming flight.
+    const finale=leg===chapters.length-2;
+    const time=touring?(scroll-leg)*(finale?1.8:1):0;
+    const phase=finale?Math.min(time,Math.max(.78,time-.8)):time;
+    const flight=finale&&time>=.89?time-.8:time;
+    const dive=smooth(.115,.27,flight)*(1-smooth(.565,.69,flight));
     const reveal=smooth(.075,.255,phase)*(1-smooth(.78,.96,phase));
-    const fold=clamp((phase-.684)/.19,0,1);
+    const fold=clamp((time-.684)/.19,0,1);
     if(touring){
       if(lastLeg!==leg){
         for(const ch of chapters)ch.style.removeProperty('opacity');
@@ -348,7 +360,7 @@ async function init(){
       if(page===1)flipping=false;
     }else if(touring)showWorld(firstWorld,0);
     if(label){
-      const opacity=smooth(.225,.29,phase)*(1-smooth(.54,.61,phase));
+      const opacity=smooth(.225,.29,flight)*(1-smooth(.54,.61,flight));
       label.style.opacity=opacity;
       if(opacity&&label.textContent!==names[current])label.textContent=names[current];
       html.style.setProperty('--flight',reveal);
@@ -356,13 +368,12 @@ async function init(){
     if(touring&&fold>0&&fold<1){
       const a=(+chapters[leg].dataset.scene+firstWorld)%names.length;
       const b=(+chapters[leg+1].dataset.scene+firstWorld)%names.length;
-      sunset=mix(Number(a===1),Number(b===1),fold);
-      purple=mix(Number(a===2),Number(b===2),fold);
+      for(let i=0;i<palette.length;i++)palette[i]=mix(palettes[a][i],palettes[b][i],fold);
     }else{
-      sunset=mix(sunset,current===1?1:0,ease);
-      purple=mix(purple,current===2?1:0,ease);
+      for(let i=0;i<palette.length;i++)palette[i]=mix(palette[i],palettes[current][i],ease);
     }
-    const [x,pitch,yaw,span,focus]=cameraPose(scroll);
+    const [sunset,purple,jade,beam]=palette;
+    const [x,pitch,yaw,span,focus]=cameraPose(touring?leg+phase:scroll);
     const portrait=compact.matches&&!signup,aspect=w/h;
     inspecting=mix(inspecting,explorer?.open?1:0,ease);
     zoomLevel=mix(zoomLevel,zoom,ease);
@@ -386,9 +397,9 @@ async function init(){
     book.rotation.set(.012*Math.sin(t*.65),yaw+spin*(1-reveal)+mouse.x*.105+Math.sin(t*.21)*.053,.011*Math.cos(t*.52));
     model.move(t);move(t,h*scale,portrait,center);
     book.updateMatrixWorld();
-    if(dive&&inspecting<1)fly(camera,book,current,leg,phase,dive*(1-inspecting),focus);
-    sky(t,center,aspect/windowHeight,mouse.x*.014,sunset,purple,windowHeight);
-    post.draw(t,book,sunset);
+    if(dive&&inspecting<1)fly(camera,book,current,flight,dive*(1-inspecting),focus);
+    sky(t,center,aspect/windowHeight,mouse.x*.014,sunset,purple,jade,windowHeight);
+    post.draw(t,book,sunset,jade,beam);
     if(!started){started=1;html.classList.add('live')}
   }
   let loop=requestAnimationFrame(frame);

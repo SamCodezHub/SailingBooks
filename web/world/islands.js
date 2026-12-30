@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { random, mesh, sheet, height } from './book.js';
+import { echoHall, skyPort, tideClock, dawnPassage } from './voyages.js';
 
 const {sin,cos,PI}=Math, TAU=2*PI;
 const shapes={
@@ -9,6 +10,12 @@ const shapes={
   roof:new T.ConeGeometry(1,1,4).rotateY(PI/4),
   pine:new T.ConeGeometry(1,1,7),
   rock:new T.DodecahedronGeometry(1,0),
+  ring:new T.TorusGeometry(1,.036,6,56),
+  disc:new T.CylinderGeometry(1,1,1,48).rotateX(PI/2),
+  gore:new T.LatheGeometry([
+    [.19,-1.22],[.24,-1.06],[.55,-.74],[.82,-.4],[.96,-.08],
+    [1,.21],[.94,.5],[.77,.75],[.53,.92],[.26,1.01],[0,1.04]
+  ].map(p=>new T.Vector2(...p)),4,0,TAU/16),
   sphere:new T.SphereGeometry(1,10,7)
 };
 
@@ -265,7 +272,7 @@ export function island(world,mat,choice){
       boat.position.set(.02+i*.54,.95,.9+.36*sin(i*3.6));boat.scale.setScalar(.28+rand()*.35);
       boat.rotation.y=.52-i*.31;
     }
-  }else{
+  }else if(choice===2){
     moves.push(archive(root,b,rand));
     for(let i=0;i<55;i++)pine((rand()>.5?1:-1)*(2.33+rand()*.93),.76,rand()*1.9-.82,.36+rand()*.9);
     for(let i=0;i<17;i++){
@@ -276,6 +283,17 @@ export function island(world,mat,choice){
       const y=.71+i*.096;
       add('tower','metal',0xbe793e,0,y,.48,1.25-i*.083,.08,1.25-i*.083);
     }
+  }else{
+    const build=[echoHall,skyPort,tideClock,dawnPassage][choice-3];
+    // Moving assemblies keep their own instance matrices in local space.
+    function assembly(x,y,z,buildParts){
+      const group=new T.Group();root.add(group);group.position.set(x,y,z);
+      const parts=new Batch(group,mat);
+      buildParts(parts.add.bind(parts),group);
+      parts.commit();
+      return group;
+    }
+    moves.push(build({root,mat,add,rand,assembly,hill,house,pine,pennant}));
   }
   for(let i=0;i<92;i++){
     const side=rand()>.5?1:-1;

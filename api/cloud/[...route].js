@@ -190,7 +190,9 @@ async function readableBook(c, id, user) {
   const own = await getBook(c, id, user.id);
   if (own) return own;
   const group = await groupAction(c, user);
-  return group.ownerId ? await getBook(c, id, group.ownerId) : null;
+  if (!group.ownerId) return null;
+  const shared = await getBook(c, id, group.ownerId);
+  return shared?.is_shared === true ? shared : null;
 }
 async function serverAuth(req, c, id) {
   const token = /^Bearer\s+(.+)$/i.exec(req.headers.authorization || '')?.[1] || '';
@@ -296,7 +298,7 @@ module.exports = async function handler(req, res) {
       const group = await groupAction(c, user);
       let books = [];
       if (group.ownerId) {
-        books = await sb(c, `/rest/v1/cloud_books?user_id=eq.${group.ownerId}&status=eq.ready&select=id,title,author,file_name,book_type,size_bytes,created_at&order=created_at.desc`);
+        books = await sb(c, `/rest/v1/cloud_books?user_id=eq.${group.ownerId}&is_shared=eq.true&status=eq.ready&select=id,title,author,file_name,book_type,size_bytes,created_at,is_shared&order=created_at.desc`);
       }
       return send(res, 200, { ...group, books: books || [] });
     }
@@ -333,7 +335,7 @@ module.exports = async function handler(req, res) {
       return send(res, 200, { user: { id: user.id, email: user.email, accountType: user.user_metadata?.account_type || 'personal' }, plan: 'free', isAdmin, quotaBytes: isAdmin && user.user_metadata?.account_type !== 'library' ? null : quota, usedBytes });
     }
     if (route[0] === 'books' && route.length === 1 && req.method === 'GET') {
-      const books = await sb(c, `/rest/v1/cloud_books?user_id=eq.${user.id}&status=eq.ready&select=id,title,author,file_name,book_type,size_bytes,created_at&order=created_at.desc`);
+      const books = await sb(c, `/rest/v1/cloud_books?user_id=eq.${user.id}&status=eq.ready&select=id,title,author,file_name,book_type,size_bytes,created_at,is_shared&order=created_at.desc`);
       return send(res, 200, { books: books || [] });
     }
     if (route[0] === 'books' && route[1] === 'reserve' && req.method === 'POST') {
@@ -348,20 +350,40 @@ module.exports = async function handler(req, res) {
       const bytes = Number(body.sizeBytes);
       if (!EXTENSIONS.has(ext)) return send(res, 400, { error: `“${fileName}” has an unsupported .${ext || '(none)'} extension. Choose an EPUB, PDF, or supported audiobook file.` });
       if (!Number.isSafeInteger(bytes) || bytes < 1 || bytes > 2 * 1024 * 1024 * 1024) return send(res, 400, { error: 'The selected file size is not supported.' });
+      const isShared = user.user_metadata?.account_type === 'library' && body.shared === true;
       const id = crypto.randomUUID();
       // Keep the user's original filename in cloud_books.file_name, but use a
       // short ASCII object key. Supabase Storage rejects some Unicode and
       // typographic punctuation in object names with an opaque 400 response.
       const storagePath = `${user.id}/${id}/book.${ext}`;
-      const reserved = await sb(c, rpcPath('reserve_online_book_upload'), {
-        method: 'POST', body: JSON.stringify({
-          p_user_id: user.id, p_book_id: id, p_file_name: fileName,
-          p_book_type: ext === 'epub' ? 'epub' : ext === 'pdf' ? 'pdf' : 'audio',
-          p_size_bytes: bytes, p_storage_path: storagePath,
-          p_quota_bytes: user.user_metadata?.account_type === 'library' ? LIBRARY_QUOTA_BYTES : isAdmin ? null : QUOTA_BYTES
-        })
-      });
-      return send(res, 201, { book: Array.isArray(reserved) ? reserved[0] : reserved, storagePath, bucket: BUCKET });
+      let reserved;
+      try {
+        reserved = await sb(c, rpcPath('reserve_online_book_upload'), {
+          method: 'POST', body: JSON.stringify({
+            p_user_id: user.id, p_book_id: id, p_file_name: fileName,
+            p_book_type: ext === 'epub' ? 'epub' : ext === 'pdf' ? 'pdf' : 'audio',
+            p_size_bytes: bytes, p_storage_path: storagePath,
+            p_quota_bytes: user.user_metadata?.account_type === 'library' ? LIBRARY_QUOTA_BYTES : isAdmin ? null : QUOTA_BYTES
+          })
+        });
+      } catch (error) {
+        if (/exceed the 1 GB account limit/i.test(String(error.message || ''))) {
+          error.message = `This upload would exceed the ${user.user_metadata?.account_type === 'library' ? '5 GB' : '1 GB'} account limit.`;
+        }
+        throw error;
+      }
+      if (!isShared) {
+        try {
+          await sb(c, `/rest/v1/cloud_books?id=eq.${encodeURIComponent(id)}&user_id=eq.${encodeURIComponent(user.id)}`, {
+            method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ is_shared: false })
+          });
+        } catch (error) {
+          await sb(c, `/rest/v1/cloud_books?id=eq.${encodeURIComponent(id)}&user_id=eq.${encodeURIComponent(user.id)}`, { method: 'DELETE' }).catch(() => {});
+          throw error;
+        }
+      }
+      const book = Array.isArray(reserved) ? reserved[0] : reserved;
+      return send(res, 201, { book: { ...book, is_shared: isShared }, storagePath, bucket: BUCKET });
     }
     if (route[0] === 'books' && route[1] && route[2] === 'complete' && req.method === 'POST') {
       const id = route[1];
