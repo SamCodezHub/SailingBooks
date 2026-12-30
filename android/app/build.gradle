@@ -1,5 +1,7 @@
 apply plugin: 'com.android.application'
 
+def releaseKeystorePath = System.getenv('SB_KEYSTORE')
+
 android {
     namespace = "com.sailingbooks.app"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -26,13 +28,12 @@ android {
     // password in SB_KEYSTORE_PASSWORD / SB_KEY_PASSWORD.
     signingConfigs {
         release {
-            if (!System.getenv('SB_KEYSTORE')) {
-                throw new GradleException('SB_KEYSTORE is not set, so there is no key to sign the release APK with. See android/app/build.gradle.')
+            if (releaseKeystorePath) {
+                storeFile file(releaseKeystorePath)
+                storePassword System.getenv('SB_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('SB_KEY_ALIAS') ?: 'sailingbooks'
+                keyPassword System.getenv('SB_KEY_PASSWORD')
             }
-            storeFile file(System.getenv('SB_KEYSTORE'))
-            storePassword System.getenv('SB_KEYSTORE_PASSWORD')
-            keyAlias System.getenv('SB_KEY_ALIAS') ?: 'sailingbooks'
-            keyPassword System.getenv('SB_KEY_PASSWORD')
         }
     }
     buildTypes {
@@ -41,6 +42,15 @@ android {
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
             signingConfig signingConfigs.release
         }
+    }
+}
+
+// Keep debug builds available when the private release key is absent, while
+// refusing to produce an unsigned release APK that could be mistaken for an
+// installable update.
+gradle.taskGraph.whenReady { graph ->
+    if (!releaseKeystorePath && graph.allTasks.any { it.name.toLowerCase().contains('release') }) {
+        throw new GradleException('SB_KEYSTORE is not set, so there is no key to sign the release APK with. See android/app/build.gradle.')
     }
 }
 
