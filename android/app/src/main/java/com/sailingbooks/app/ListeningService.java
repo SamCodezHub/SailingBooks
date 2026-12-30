@@ -63,8 +63,9 @@ public class ListeningService extends Service {
             .addAction(playing?action(android.R.drawable.ic_media_pause,"Pause","pause"):action(android.R.drawable.ic_media_play,"Play","play"))
             .addAction(action(android.R.drawable.ic_media_ff,"Forward 30 seconds","next"))
             .setStyle(new Notification.MediaStyle().setMediaSession(session.getSessionToken()).setShowActionsInCompactView(0,1,2)).build();
+        // Keep the media service foreground while paused so lock-screen and headset
+        // controls can resume the same session. The wake lock is released above.
         startForeground(12,n);
-        if(!playing)stopForeground(STOP_FOREGROUND_DETACH);
         return START_NOT_STICKY;
     }
     @Override public IBinder onBind(Intent intent){return null;}
